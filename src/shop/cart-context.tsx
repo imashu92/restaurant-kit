@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import type { MenuItem } from "../lib/menu-types";
+import type { OrderingStatus } from "../lib/opening";
 import { countPacks, isBulk } from "../lib/schedule";
 import { computeTotals, type Totals } from "../lib/money";
 
@@ -60,6 +61,10 @@ interface CartApi {
   packs: number;
   bulk: boolean;
   totals: Totals;
+  /** Whether the restaurant takes orders now. The server checks again when an order arrives. */
+  ordering: OrderingStatus | null;
+  /** False while closed, unless this brand takes bookings for later. */
+  canOrder: boolean;
   table: string | null;
   qtyOf: (itemId: string) => number;
   setQty: (itemId: string, qty: number) => void;
@@ -75,11 +80,14 @@ export function CartProvider({
   children,
   taxRate,
   menu,
+  ordering = null,
 }: {
   children: React.ReactNode;
   taxRate: number;
   /** Effective menu (defaults + owner edits) so cart prices match what the server will charge. */
   menu: MenuItem[];
+  /** From loadOrdering. Left out: the site looks open, but the server still refuses orders while closed. */
+  ordering?: OrderingStatus | null;
 }) {
   const menuById = useMemo(() => new Map(menu.map((m) => [m.id, m])), [menu]);
   const [state, dispatch] = useReducer(reducer, { items: {}, table: null });
@@ -144,6 +152,8 @@ export function CartProvider({
         lines.map((l) => ({ unitPrice: l.item.price, qty: l.qty })),
         taxRate,
       ),
+      ordering,
+      canOrder: !!BRAND.bulk || ordering?.open !== false,
       table: state.table,
       qtyOf: (id) => state.items[id] ?? 0,
       setQty,
@@ -152,7 +162,17 @@ export function CartProvider({
       drawerOpen,
       setDrawerOpen,
     };
-  }, [state, ready, taxRate, drawerOpen, menuById, setQty, setTable, clear]);
+  }, [
+    state,
+    ready,
+    taxRate,
+    ordering,
+    drawerOpen,
+    menuById,
+    setQty,
+    setTable,
+    clear,
+  ]);
 
   return <CartContext.Provider value={api}>{children}</CartContext.Provider>;
 }

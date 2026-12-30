@@ -1,7 +1,7 @@
 import "server-only";
 import { RESTAURANT } from "@brand/config";
 import { formatMoney } from "./money";
-import { orderPlace } from "./order-copy";
+import { joinParts, orderPlace } from "./order-copy";
 import type { Order } from "./orders";
 import { pushConfigured, pushNewOrderToStaff } from "./push";
 import { getStore } from "./store";
@@ -41,7 +41,7 @@ export function orderMessage(order: Order): string {
     lines,
     order.notes ? `📝 ${esc(order.notes)}` : "",
     `<b>${formatMoney(order.total)}</b> (${order.type === "delivery" ? "pay on delivery" : "pay at counter"})`,
-    `${esc(order.customer.name)} · ${esc(order.customer.phone)}`,
+    esc(joinParts(order.customer.name, order.customer.phone)),
     order.customer.address ? `📍 ${esc(order.customer.address)}` : "",
   ]
     .filter(Boolean)

@@ -60,7 +60,3 @@ export function computeTotals(
   const tax = Math.round(sum * taxRate);
   return { subtotal: sum, tax, total: sum + tax };
 }
-
-/** The sum of the prices on the menu, for places that show one amount before checkout. */
-export const menuTotal = (t: Totals) =>
-  BRAND.region.tax.included ? t.total : t.subtotal;

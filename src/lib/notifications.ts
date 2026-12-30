@@ -1,6 +1,6 @@
 import { formatMoney } from "./money";
 import type { HistoryEntry, HistoryKind } from "./orders";
-import { deliveryStatus, orderPlace } from "./order-copy";
+import { deliveryStatus, joinParts, orderPlace } from "./order-copy";
 import type { PublicOrder } from "./public-order";
 
 /**
@@ -45,7 +45,7 @@ export function staffCopy(
     case "placed":
       return {
         title: `New ${o.bulk ? "bulk " : ""}order ${n}`,
-        detail: `${orderPlace(o)} · ${formatMoney(o.total)} · ${o.customer.name}`,
+        detail: joinParts(orderPlace(o), formatMoney(o.total), o.customer.name),
       };
     case "accepted":
       return { title: `Order ${n} accepted`, detail: orderPlace(o) };

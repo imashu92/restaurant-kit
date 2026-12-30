@@ -50,14 +50,14 @@ Next.js reads settings such as `export const dynamic` only from your own file, s
 
 **`src/brand/config.ts`** exports:
 
-| Export             | What it is                                           |
-| ------------------ | ---------------------------------------------------- |
-| `RESTAURANT`       | Name, tagline, phone, address, opening hours as text |
-| `RESTAURANT_HOURS` | The same hours on a 24-hour clock, for booked orders |
-| `TAX_RATE`         | `0.08` for 8%                                        |
-| `TABLE_COUNT`      | How many table QR codes to print                     |
-| `BRAND`            | What is switched on (below)                          |
-| `IS_PROD`          | Copy it from the example                             |
+| Export             | What it is                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `RESTAURANT`       | Name, tagline, phone, address, opening hours as text                                                     |
+| `RESTAURANT_HOURS` | The same hours on a 24-hour clock. Outside them, or after `lastOrder` if you set it, no orders are taken |
+| `TAX_RATE`         | `0.08` for 8%                                                                                            |
+| `TABLE_COUNT`      | How many table QR codes to print                                                                         |
+| `BRAND`            | What is switched on (below)                                                                              |
+| `IS_PROD`          | Copy it from the example                                                                                 |
 
 | `BRAND` setting                  | What it does                                                                   |
 | -------------------------------- | ------------------------------------------------------------------------------ |
@@ -151,6 +151,7 @@ the code:
 - **Delivery areas and fees.** Any address is accepted, with no charge added.
 - **Other languages.** Dates and money follow your region; the wording is English.
 - **Adding dishes without code.** Staff change names, prices, descriptions and sold-out; new dishes go in `menu.ts`.
+- **Different hours per day.** One set of opening hours covers the week; staff can pause orders on a day off.
 - **Strong rate limiting.** The built-in limit is per server. Put a firewall in front of a busy site.
 
 You are responsible for your own tax, food labelling and privacy rules.

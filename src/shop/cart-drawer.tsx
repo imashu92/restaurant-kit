@@ -8,6 +8,7 @@ import { formatMoney } from "../lib/money";
 import { CookingPot } from "../ui/cooking-pot";
 import { VegMark } from "../ui/veg-mark";
 import { useCart } from "./cart-context";
+import { ClosedMessage } from "./ordering-notice";
 import { useCartWhatsappOrder, WhatsAppOrderButton } from "./whatsapp-order";
 
 export function Stepper({
@@ -51,7 +52,8 @@ export function Stepper({
 }
 
 export function CartDrawer() {
-  const { drawerOpen, setDrawerOpen, lines, totals, setQty, clear } = useCart();
+  const { drawerOpen, setDrawerOpen, lines, totals, canOrder, setQty, clear } =
+    useCart();
   const whatsappOrder = useCartWhatsappOrder();
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -138,8 +140,10 @@ export function CartDrawer() {
                 value={formatMoney(totals.tax)}
               />
               <Row label="Total" value={formatMoney(totals.total)} strong />
+              <ClosedMessage className="mt-3 rounded-xl bg-accent/25 p-3" />
               <button
                 type="button"
+                disabled={!canOrder}
                 onClick={() => {
                   router.push("/checkout");
                   close();

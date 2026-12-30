@@ -1,4 +1,5 @@
 import type { MenuOverride, MenuOverrides } from "../menu";
+import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
 
 /** Web-push device tokens. Only some backends support push (Firestore); others expose `push: null`. */
@@ -27,4 +28,7 @@ export interface Store {
   getMenuOverrides(): Promise<MenuOverrides>;
   /** Pass null to restore the code default for that item. */
   setMenuOverride(itemId: string, override: MenuOverride | null): Promise<void>;
+  /** Staff paused orders or kept them open late; null means the opening hours decide. */
+  getOrderingOverride(): Promise<OrderingOverride | null>;
+  setOrderingOverride(override: OrderingOverride | null): Promise<void>;
 }

@@ -16,6 +16,7 @@ import { earliestTime, parseLocalTime, toLocalInput } from "../lib/schedule";
 import { ONLINE_PAYMENTS_ENABLED } from "../lib/payments";
 import { useCart } from "./cart-context";
 import { Row, Stepper } from "./cart-drawer";
+import { ClosedMessage } from "./ordering-notice";
 import { WhatsAppOrderButton } from "./whatsapp-order";
 
 const TYPE_HINT: Record<OrderType, string> = {
@@ -27,8 +28,19 @@ const PROFILE_KEY = `${BRAND.id}.profile.v1`;
 
 export function CheckoutForm() {
   const router = useRouter();
-  const { ready, lines, packs, bulk, totals, table, setTable, setQty, clear } =
-    useCart();
+  const {
+    ready,
+    lines,
+    packs,
+    bulk,
+    totals,
+    ordering,
+    canOrder,
+    table,
+    setTable,
+    setQty,
+    clear,
+  } = useCart();
   const [type, setType] = useState<OrderType | null>(null);
   const [name, setName] = useState(() => readProfile().name);
   const [phone, setPhone] = useState(() => readProfile().phone);
@@ -41,6 +53,8 @@ export function CheckoutForm() {
   const [error, setError] = useState<{
     message: string;
     field?: string;
+    /** Refused because orders have stopped. */
+    closed?: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -51,6 +65,16 @@ export function CheckoutForm() {
       ? "dine_in"
       : BRAND.defaultOrderType);
   const delivery = effectiveType === "delivery";
+  // A guest at a table is found by the table number, so name and phone are up to them.
+  const anonymous = effectiveType === "dine_in";
+  const optional = anonymous ? " (optional)" : "";
+  const closed = ordering?.open === false ? ordering : null;
+  const mustBook = bulk || !!closed;
+  const earliest = () => {
+    const soonest = earliestTime(openedAt, packs, BRAND.bulk!);
+    const resumes = closed && new Date(closed.resumesAt);
+    return resumes && resumes > soonest ? resumes : soonest;
+  };
   const effectiveTable =
     effectiveType === "dine_in" ? (tableInput ?? table ?? "") : "";
 
@@ -93,7 +117,10 @@ export function CheckoutForm() {
         setError({
           message: data.error ?? "Something went wrong. Please try again.",
           field: data.field,
+          closed: data.closed,
         });
+        // Orders stopped while this page was open: show it everywhere.
+        if (data.closed) router.refresh();
         return;
       }
       localStorage.setItem(
@@ -189,21 +216,23 @@ export function CheckoutForm() {
           {BRAND.bulk && (
             <label className="mt-4 block">
               <span className="text-sm font-medium">
-                {bulk ? "Date and time" : "Date and time (optional)"}
+                {mustBook ? "Date and time" : "Date and time (optional)"}
               </span>
               <input
                 type="datetime-local"
                 className="field mt-1"
                 value={when}
-                min={toLocalInput(earliestTime(openedAt, packs, BRAND.bulk))}
+                min={toLocalInput(earliest())}
                 onChange={(e) => setWhen(e.target.value)}
-                required={bulk}
+                required={mustBook}
                 aria-invalid={error?.field === "when"}
               />
               <span className="mt-1 block text-xs text-muted">
                 {bulk
                   ? `This is a bulk order (${packs} ${BRAND.bulk.unit.many}), so we need at least ${BRAND.bulk.leadHours} hours' notice.`
-                  : "Leave empty to get it as soon as it's ready."}
+                  : closed
+                    ? "We're not taking orders for now, so choose a later time."
+                    : "Leave empty to get it as soon as it's ready."}
               </span>
             </label>
           )}
@@ -212,20 +241,20 @@ export function CheckoutForm() {
         <div className="card space-y-4 p-5">
           <h2 className="font-display text-xl">Your details</h2>
           <label className="block">
-            <span className="text-sm font-medium">Name</span>
+            <span className="text-sm font-medium">Name{optional}</span>
             <input
               className="field mt-1"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoComplete="name"
-              required
+              required={!anonymous}
               minLength={2}
               maxLength={60}
               aria-invalid={error?.field === "name"}
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Mobile number</span>
+            <span className="text-sm font-medium">Mobile number{optional}</span>
             <input
               className="field mt-1"
               value={phone}
@@ -234,7 +263,7 @@ export function CheckoutForm() {
               inputMode="numeric"
               autoComplete="tel-national"
               placeholder={BRAND.region.phone.hint}
-              required
+              required={!anonymous}
               aria-invalid={error?.field === "phone"}
             />
             <span className="mt-1 block text-xs text-muted">
@@ -328,7 +357,9 @@ export function CheckoutForm() {
           <Row label={BRAND.region.tax.name} value={formatMoney(totals.tax)} />
           <Row label="To pay" value={formatMoney(totals.total)} strong />
         </div>
-        {error && (
+        <ClosedMessage className="rounded-xl bg-accent/25 p-3" />
+        {/* Once the message above says it, don't say it twice. */}
+        {error && !(error.closed && closed) && (
           <p
             role="alert"
             className="rounded-lg bg-primary/10 p-3 text-sm font-medium text-primary-dark"
@@ -338,7 +369,7 @@ export function CheckoutForm() {
         )}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !canOrder}
           className="btn-primary w-full !min-h-12 text-base"
         >
           {busy
@@ -349,30 +380,34 @@ export function CheckoutForm() {
           You won't be charged online.{" "}
           {delivery ? "Pay on delivery." : "Pay at the counter."}
         </p>
-        <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-line" /> or{" "}
-          <span className="h-px flex-1 bg-line" />
-        </div>
-        <WhatsAppOrderButton
-          order={{
-            lines: lines.map(({ item, qty }) => ({
-              name: item.name,
-              qty,
-              unitPrice: item.price,
-            })),
-            ...totals,
-            type: effectiveType,
-            table: effectiveTable.toUpperCase() || null,
-            name,
-            address: delivery ? address : undefined,
-            scheduledFor: parseLocalTime(when)?.toISOString(),
-            notes,
-          }}
-        />
-        <p className="text-center text-xs text-muted">
-          Opens WhatsApp with your order written out. We confirm it in the chat;
-          it won&apos;t show on the order tracker.
-        </p>
+        {!closed && (
+          <>
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-line" /> or{" "}
+              <span className="h-px flex-1 bg-line" />
+            </div>
+            <WhatsAppOrderButton
+              order={{
+                lines: lines.map(({ item, qty }) => ({
+                  name: item.name,
+                  qty,
+                  unitPrice: item.price,
+                })),
+                ...totals,
+                type: effectiveType,
+                table: effectiveTable.toUpperCase() || null,
+                name,
+                address: delivery ? address : undefined,
+                scheduledFor: parseLocalTime(when)?.toISOString(),
+                notes,
+              }}
+            />
+            <p className="text-center text-xs text-muted">
+              Opens WhatsApp with your order written out. We confirm it in the
+              chat; it won&apos;t show on the order tracker.
+            </p>
+          </>
+        )}
       </aside>
     </form>
   );

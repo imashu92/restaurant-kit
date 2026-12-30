@@ -36,6 +36,14 @@ describe("memoryStore", () => {
     await memoryStore.setSoldOut("x", false);
     expect((await memoryStore.getSoldOut()).has("x")).toBe(false);
   });
+  it("remembers and forgets a pause", async () => {
+    expect(await memoryStore.getOrderingOverride()).toBeNull();
+    const pause = { open: false, until: "2027-01-01T10:00:00.000Z" };
+    await memoryStore.setOrderingOverride(pause);
+    expect(await memoryStore.getOrderingOverride()).toEqual(pause);
+    await memoryStore.setOrderingOverride(null);
+    expect(await memoryStore.getOrderingOverride()).toBeNull();
+  });
   it("stores and clears menu overrides", async () => {
     await memoryStore.setMenuOverride("butter-naan", { price: 60 });
     expect((await memoryStore.getMenuOverrides())["butter-naan"]).toEqual({

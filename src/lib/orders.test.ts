@@ -5,10 +5,12 @@ import { applyOverrides, MenuOverrideSchema } from "./menu";
 import { computeTotals } from "./money";
 import {
   buildOrderLines,
+  byDue,
   canTransition,
   createOrderSchema,
   CreateOrderSchema,
   OrderError,
+  type Order,
 } from "./orders";
 
 describe("computeTotals", () => {
@@ -103,6 +105,39 @@ describe("CreateOrderSchema", () => {
         .success,
     ).toBe(true);
   });
+  it("lets guests at a table leave out name and phone, but nobody else", () => {
+    const items = base.items;
+    const table = CreateOrderSchema.safeParse({
+      type: "dine_in",
+      table: "5",
+      items,
+    });
+    expect(table.success && [table.data.name, table.data.phone]).toEqual([
+      "",
+      "",
+    ]);
+    // A number that is given must still work, or staff would ring a stranger.
+    expect(
+      CreateOrderSchema.safeParse({
+        type: "dine_in",
+        table: "5",
+        phone: "123",
+        items,
+      }).success,
+    ).toBe(false);
+    for (const type of ["takeaway", "delivery"])
+      for (const missing of ["name", "phone"]) {
+        const r = CreateOrderSchema.safeParse({
+          ...base,
+          type,
+          address: "12 Lanka Road, Varanasi",
+          [missing]: "",
+        });
+        expect(r.error?.issues[0].path, `${type} ${missing}`).toEqual([
+          missing,
+        ]);
+      }
+  });
   it("rejects absurd quantities", () => {
     expect(
       CreateOrderSchema.safeParse({
@@ -110,6 +145,23 @@ describe("CreateOrderSchema", () => {
         items: [{ itemId: "x", qty: 999 }],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("byDue", () => {
+  it("puts the longest wait first and later bookings last", () => {
+    const o = (id: string, createdAt: string, scheduledFor?: string) =>
+      ({ id, createdAt, scheduledFor }) as Order;
+    const list = [
+      o("new", "2027-01-01T10:20:00.000Z"),
+      o("booked", "2026-12-30T10:00:00.000Z", "2027-01-03T10:00:00.000Z"),
+      o("old", "2027-01-01T10:00:00.000Z"),
+    ];
+    expect(list.toSorted(byDue).map((x) => x.id)).toEqual([
+      "old",
+      "new",
+      "booked",
+    ]);
   });
 });
 
