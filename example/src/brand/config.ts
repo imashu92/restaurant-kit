@@ -10,8 +10,12 @@ export const RESTAURANT = {
   hours: "11:00 AM – 10:00 PM, every day",
 } as const;
 
-/** The same hours on a 24-hour clock. Booked orders must fall inside them. */
-export const RESTAURANT_HOURS = { opens: "11:00", closes: "22:00" } as const;
+/** The same hours on a 24-hour clock. Orders are taken until `lastOrder`; booked times must fall inside the hours. */
+export const RESTAURANT_HOURS = {
+  opens: "11:00",
+  closes: "22:00",
+  lastOrder: "21:30",
+} as const;
 
 export const BRAND: BrandSettings = {
   id: "corner-kitchen",

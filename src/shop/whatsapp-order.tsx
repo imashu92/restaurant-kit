@@ -9,10 +9,10 @@ import {
 } from "../lib/whatsapp";
 import { useCart } from "./cart-context";
 
-/** The current cart as a WhatsApp order, or null while it is empty or still loading. */
+/** The current cart as a WhatsApp order, or null while it is empty, still loading, or orders are closed. */
 export function useCartWhatsappOrder(): WhatsappOrder | null {
-  const { ready, lines, totals, table } = useCart();
-  if (!ready || lines.length === 0) return null;
+  const { ready, lines, totals, table, ordering } = useCart();
+  if (!ready || lines.length === 0 || ordering?.open === false) return null;
   return {
     lines: lines.map(({ item, qty }) => ({
       name: item.name,

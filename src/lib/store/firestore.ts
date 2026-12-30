@@ -9,6 +9,7 @@ import {
   type PublicOrderDoc,
 } from "../firebase/convert";
 import type { MenuOverride, MenuOverrides } from "../menu";
+import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
 import type { PushStore, Store } from "./types";
 
@@ -24,6 +25,7 @@ export function createFirestoreStore(): Store {
   const priv = () => db.collection("orderPrivate");
   const soldOutRef = () => db.doc("menu/soldOut");
   const overridesRef = () => db.doc("menu/overrides");
+  const orderingRef = () => db.doc("meta/ordering");
   const staffPushRef = () => db.doc("meta/staffPush");
 
   async function load(query: Query): Promise<Order[]> {
@@ -145,6 +147,15 @@ export function createFirestoreStore(): Store {
         { items: { [itemId]: override ?? FieldValue.delete() } },
         { mergeFields: [new FieldPath("items", itemId)] },
       );
+    },
+
+    async getOrderingOverride() {
+      const snap = await orderingRef().get();
+      return (snap.get("override") as OrderingOverride | undefined) ?? null;
+    },
+
+    async setOrderingOverride(override) {
+      await orderingRef().set({ override });
     },
   };
 }

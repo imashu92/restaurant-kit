@@ -27,6 +27,14 @@ export interface BrandSettings {
   staffLink: boolean;
 }
 
+/** `RESTAURANT_HOURS` in `@brand/config`: 24-hour clock, the restaurant's time. Closing may be after midnight. */
+export interface OpeningHours {
+  opens: string;
+  closes: string;
+  /** When the kitchen stops taking orders; closing time if left out. */
+  lastOrder?: string;
+}
+
 export interface BulkSettings {
   /** What customers call a pack: `{ one: "bucket", many: "buckets" }`, or tray, box, platter… */
   unit: { one: string; many: string };

@@ -13,6 +13,8 @@ Shared code for live ordering sites. README.md explains use; CONTRIBUTING.md has
   set them: the app's one-line route file must.
 - Prices, totals, dates and bulk rules are decided on the server (`src/api/orders.ts`). The browser's checks are a courtesy.
 - Amounts are integers in the region's price unit. Convert only at the edges: `formatMoney`, `priceFromInput`, `priceToInput`.
+- Whether orders are taken now is decided by `lib/opening.ts` on the server, never by the customer's clock.
+- Guests at a table may leave out name and phone: join the parts that exist with `joinParts`, never print them blindly.
 - Phone, address and push tokens are private: only `orderPrivate/*` in Firestore, never in `toPublicOrder`/`toPublicDoc`.
 - Never poll Firestore: reads are billed. Live screens share one listener per area (`src/live`).
 - Orders booked ahead must stay on the staff board until their day: `lib/store/board.ts` and `live/staff-live.tsx`.

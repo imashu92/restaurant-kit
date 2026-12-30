@@ -1,4 +1,5 @@
 import type { MenuOverrides } from "../menu";
+import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
 import type { Store } from "./types";
 
@@ -34,6 +35,7 @@ const INDEX_KEY = "orders:index"; // sorted set, score = createdAt millis
 const UPCOMING_KEY = "orders:upcoming"; // sorted set, score = scheduledFor millis
 const SEQ_KEY = "orders:seq";
 const SOLD_OUT_KEY = "menu:soldout";
+const ORDERING_KEY = "ordering:override";
 const OVERRIDES_KEY = "menu:overrides"; // hash: itemId -> JSON override
 
 export function createUpstashStore(url: string, token: string): Store {
@@ -112,6 +114,17 @@ export function createUpstashStore(url: string, token: string): Store {
         override
           ? ["HSET", OVERRIDES_KEY, itemId, JSON.stringify(override)]
           : ["HDEL", OVERRIDES_KEY, itemId],
+      );
+    },
+    async getOrderingOverride() {
+      const raw = (await db.one(["GET", ORDERING_KEY])) as string | null;
+      return raw ? (JSON.parse(raw) as OrderingOverride) : null;
+    },
+    async setOrderingOverride(override) {
+      await db.one(
+        override
+          ? ["SET", ORDERING_KEY, JSON.stringify(override)]
+          : ["DEL", ORDERING_KEY],
       );
     },
   };

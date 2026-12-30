@@ -25,6 +25,10 @@ export const orderSummary = (o: Placed) =>
     ? `${ORDER_TYPE_LABEL.dine_in} · Table ${o.table}`
     : orderPlace(o);
 
+/** Joins the parts that are there: a guest at a table may have given no name or number. */
+export const joinParts = (...parts: (string | undefined)[]) =>
+  parts.filter(Boolean).join(" · ");
+
 const DELIVERY_STATUS: Partial<Record<OrderStatus, string>> = {
   ready: "Out for delivery",
   completed: "Delivered",
