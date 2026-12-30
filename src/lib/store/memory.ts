@@ -1,4 +1,5 @@
 import type { MenuOverride } from "../menu";
+import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
 import type { Store } from "./types";
 
@@ -7,11 +8,12 @@ interface MemState {
   orders: Map<string, Order>;
   soldOut: Set<string>;
   overrides: Map<string, MenuOverride>;
+  ordering?: OrderingOverride | null;
 }
 
 // Survives dev hot-reloads; NOT durable across serverless instances or redeploys.
 const g = globalThis as unknown as { __memStore?: MemState };
-const state = (g.__memStore ??= {
+const state: MemState = (g.__memStore ??= {
   seq: 100,
   orders: new Map(),
   soldOut: new Set(),
@@ -60,5 +62,11 @@ export const memoryStore: Store = {
   async setMenuOverride(itemId, override) {
     if (override) state.overrides.set(itemId, { ...override });
     else state.overrides.delete(itemId);
+  },
+  async getOrderingOverride() {
+    return state.ordering ?? null;
+  },
+  async setOrderingOverride(override) {
+    state.ordering = override;
   },
 };

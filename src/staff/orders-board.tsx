@@ -8,9 +8,16 @@ import { PushButton } from "../live/push-button";
 import { useStaffLive } from "../live/staff-live";
 import { VegMark } from "../ui/veg-mark";
 import { formatMoney } from "../lib/money";
-import { deliveryStatus, orderPlace } from "../lib/order-copy";
+import type { OrderingStatus } from "../lib/opening";
+import { deliveryStatus, joinParts, orderPlace } from "../lib/order-copy";
 import { phoneHref } from "../lib/region";
-import { isOpenStatus, type Order, type OrderStatus } from "../lib/orders";
+import {
+  byDue,
+  isOpenStatus,
+  type Order,
+  type OrderStatus,
+} from "../lib/orders";
+import { OrderingControl } from "./ordering-control";
 
 const TABS = [
   { id: "new", label: "New", match: (o: Order) => o.status === "placed" },
@@ -64,9 +71,11 @@ function ago(iso: string, now: number) {
 
 export function OrdersBoard({
   initialOrders,
+  ordering,
   pushAvailable = false,
 }: {
   initialOrders: Order[];
+  ordering?: OrderingStatus;
   pushAvailable?: boolean;
 }) {
   const router = useRouter();
@@ -120,7 +129,7 @@ export function OrdersBoard({
     beep();
   };
 
-  /** Detects orders we haven't seen yet (chime + notification + jump to "New"). */
+  /** Detects orders we haven't seen yet (chime + notification). */
   const handleIncoming = useCallback(
     (list: Order[]) => {
       const fresh = list.filter(
@@ -137,7 +146,6 @@ export function OrdersBoard({
           });
         }
       }
-      if (fresh.length) setTab("new");
     },
     [beep],
   );
@@ -213,7 +221,9 @@ export function OrdersBoard({
     if (polling) await refresh(); // live mode: the listener shows the change on its own
   }
 
-  const visible = orders.filter(TABS.find((t) => t.id === tab)!.match);
+  const matching = orders.filter(TABS.find((t) => t.id === tab)!.match);
+  // Work to do: longest waiting first. Finished orders: latest first, as they come.
+  const visible = tab === "done" ? matching : [...matching].sort(byDue);
 
   return (
     <div>
@@ -240,6 +250,7 @@ export function OrdersBoard({
           </button>
         </div>
       </div>
+      {ordering && <OrderingControl ordering={ordering} />}
       {pushAvailable && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-canvas-dark p-3 text-sm">
           <span className="flex-1">
@@ -362,15 +373,21 @@ export function OrdersBoard({
                   </a>
                 )}
                 <div className="mb-3 flex items-center justify-between gap-3 text-sm">
-                  <a
-                    href={phoneHref(o.customer.phone, BRAND.region)}
-                    className="tap min-w-0"
-                  >
-                    <FaPhone size={12} className="shrink-0" aria-hidden />
+                  {o.customer.phone ? (
+                    <a
+                      href={phoneHref(o.customer.phone, BRAND.region)}
+                      className="tap min-w-0"
+                    >
+                      <FaPhone size={12} className="shrink-0" aria-hidden />
+                      <span className="min-w-0 break-words">
+                        {joinParts(o.customer.name, o.customer.phone)}
+                      </span>
+                    </a>
+                  ) : (
                     <span className="min-w-0 break-words">
-                      {o.customer.name} · {o.customer.phone}
+                      {o.customer.name}
                     </span>
-                  </a>
+                  )}
                   <span className="font-bold tabular-nums">
                     {formatMoney(o.total)}
                   </span>
@@ -416,6 +433,23 @@ export function OrdersBoard({
             );
           })}
         </ul>
+      )}
+      {/* Staff stay on the tab they are working in; this tells them something new came in. */}
+      {tab !== "new" && newCount > 0 && (
+        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("new");
+              window.scrollTo({ top: 0 });
+            }}
+            className="btn !min-h-12 bg-ink text-canvas shadow-xl"
+          >
+            {newCount === 1
+              ? "1 new order waiting"
+              : `${newCount} new orders waiting`}
+          </button>
+        </div>
       )}
     </div>
   );

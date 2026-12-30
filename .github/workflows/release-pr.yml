@@ -1,0 +1,96 @@
+name: Release pull request
+
+# After every merge into develop: opens the develop → main pull request, or refreshes its list if one is open.
+# It never merges. The owner merges it to go live.
+# Needs, once per repository: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One at a time, so two quick merges can't open two pull requests. A waiting run may be replaced by a newer one: it
+# reads the latest develop anyway.
+concurrency:
+  group: release-pr
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - name: Open or refresh the pull request
+        run: |
+          set -euo pipefail
+          git fetch -q origin main develop
+          if git diff --quiet origin/main origin/develop; then
+            echo "develop has nothing that main doesn't have."
+            exit 0
+          fi
+
+          # The merged pull requests, found by the number GitHub writes into merge and squash commits.
+          numbers=$(git log --first-parent --format=%s origin/main..origin/develop |
+            sed -nE 's/^Merge pull request #([0-9]+) .*/\1/p; s/.*\(#([0-9]+)\)$/\1/p' | awk '!seen[$0]++')
+          : > changes.md; : > after.md
+          for n in $numbers; do
+            gh pr view "$n" --json title,body > pr.json || continue
+            title=$(jq -r .title pr.json)
+            echo "- $title (#$n)" >> changes.md
+            # That pull request's own "After merging" part, without template comments and blank lines.
+            jq -r '.body // ""' pr.json | tr -d '\r' |
+              awk '/^## /{on=tolower($0) ~ /after merg/; next} on' |
+              sed -E 's/<!--.*-->//; /^[[:space:]]*$/d' > part.md
+            if [ -s part.md ] && ! grep -qiE '^(nothing|none)\.?$' part.md; then
+              { echo "**#$n**"; echo; cat part.md; echo; } >> after.md
+            fi
+          done
+          if [ ! -s changes.md ]; then
+            git log --no-merges --format='- %s' origin/main..origin/develop | head -50 > changes.md
+          fi
+          [ -s after.md ] || echo "Nothing noted in the pull requests above." > after.md
+
+          start='<!-- release-list: refreshed after every merge into develop -->'
+          end='<!-- /release-list -->'
+          {
+            echo "$start"
+            echo "## Summary"; echo
+            echo "Merging this puts these changes live:"; echo
+            cat changes.md; echo
+            echo "## Tests run"; echo
+            echo "The automatic checks on the latest \`develop\` commit are listed at the bottom of this page. Merge only when they are green. Each change's own tests are in its pull request."; echo
+            echo "## After merging"; echo
+            cat after.md
+            echo "$end"
+          } > list.md
+
+          open=$(gh pr list --base main --head develop --state open --json number --jq '.[0].number // empty')
+          if [ -z "$open" ]; then
+            { cat list.md; echo; echo "## Not tested"; echo; echo "See each change's pull request."; } > body.md
+            if ! gh pr create --base main --head develop --title "Release: develop to main" --body-file body.md; then
+              echo "::error::Could not open the pull request. Turn on Settings → Actions → General → Allow GitHub Actions to create and approve pull requests, then run this again."
+              exit 1
+            fi
+            exit 0
+          fi
+
+          # Replace only the list, so notes people added around it stay. Without the markers it's someone's own text.
+          gh pr view "$open" --json body --jq '.body // ""' | tr -d '\r' > old.md
+          if ! grep -qF "$start" old.md || ! grep -qF "$end" old.md; then
+            echo "#$open has its own description; left as it is."
+            exit 0
+          fi
+          awk -v s="$start" -v e="$end" '
+            index($0, s) { while ((getline line < "list.md") > 0) print line; skip = 1 }
+            !skip { print }
+            index($0, e) { skip = 0 }' old.md > body.md
+          gh api -X PATCH "repos/$GH_REPO/pulls/$open" -F body=@body.md --silent

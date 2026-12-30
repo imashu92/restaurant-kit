@@ -8,7 +8,7 @@ import { PushButton } from "../live/push-button";
 import { CookingPot, type CookingPotState } from "../ui/cooking-pot";
 import { BRAND, RESTAURANT } from "@brand/config";
 import { formatMoney } from "../lib/money";
-import { deliveryStatus, orderSummary } from "../lib/order-copy";
+import { deliveryStatus, joinParts, orderSummary } from "../lib/order-copy";
 import { rememberOrder } from "../lib/my-orders";
 import { isOpenStatus, type OrderStatus } from "../lib/orders";
 import type { PublicOrder } from "../lib/public-order";
@@ -115,7 +115,7 @@ export function OrderTracker({
           #{order.number}
         </p>
         <p className="mt-2 text-sm text-muted">
-          {orderSummary(order)} · {order.customer.name}
+          {joinParts(orderSummary(order), order.customer.name)}
         </p>
       </div>
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0
+
+Sites stop taking orders while the restaurant is closed. **After updating, each site needs two small changes:**
+
+- Add `src/app/api/owner/ordering/route.ts`: `export { PATCH } from "restaurant-kit/api/owner-ordering";`. Without it, staff
+  can't pause orders.
+- In the shop layout, load `loadOrdering(getStore(), RESTAURANT_HOURS, { tolerant: true })`, pass it to `CartProvider` as
+  `ordering`, and put `<OrderingNotice />` under the header (see `example/`). Without this the server still refuses orders
+  while closed, but customers only find out at the end.
+
+New:
+
+- `RESTAURANT_HOURS.lastOrder` (optional): when the kitchen stops, if that is before closing time.
+- Orders are refused outside those hours. Sites with `BRAND.bulk` still take bookings for later.
+- Staff can pause orders for 30 minutes, 1 hour or the rest of the day, and can take orders for an hour after closing.
+- Name and phone are optional for guests at a table. `order.customer.name` and `.phone` can now be empty.
+- A full restaurant on one Wi-Fi can order: 60 orders per address in 10 minutes, and 10 per table or phone number.
+- Staff see the order that has waited longest first, and stay on their tab when a new order arrives.
+- The cart button shows the amount to pay, tax included. `menuTotal` is gone; use `totals.total`.
+- `Store` has two new methods, `getOrderingOverride` and `setOrderingOverride`, for anyone with their own storage.
+
 ## 0.3.0
 
 Better on phones. Nothing was renamed.

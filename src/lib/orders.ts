@@ -40,7 +40,10 @@ export interface Order {
   status: OrderStatus;
   type: OrderType;
   table?: string;
-  /** Phone and address are private: staff only (see public-order.ts and firebase/convert.ts). */
+  /**
+   * Phone and address are private: staff only (see public-order.ts and firebase/convert.ts).
+   * Name and phone are empty when a guest at a table gave none.
+   */
   customer: { name: string; phone: string; address?: string };
   /** When the customer wants it, if they chose a time. */
   scheduledFor?: string;
@@ -74,14 +77,21 @@ export const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
 export const canTransition = (from: OrderStatus, to: OrderStatus) =>
   NEXT_STATUS[from].includes(to);
 
+/** When the kitchen should think about an order: the time the customer chose, or when it came in. */
+export const byDue = (a: Order, b: Order) =>
+  (a.scheduledFor ?? a.createdAt).localeCompare(b.scheduledFor ?? b.createdAt);
+
 export const isOpenStatus = (s: OrderStatus) =>
   s !== "completed" && s !== "cancelled";
 
+/** Empty is allowed here: who must give a number depends on the order type, checked below. */
 const phoneSchema = ({ phone }: Region) =>
   z
     .string()
     .trim()
+    .default("")
     .transform((input, ctx) => {
+      if (!input) return "";
       const number = parsePhone(input, phone);
       if (number) return number;
       ctx.addIssue({ code: "custom", message: phone.error });
@@ -108,7 +118,7 @@ export const createOrderSchema = (
         .regex(/^[A-Za-z0-9]{1,4}$/, "Table must be 1-4 letters or digits")
         .optional()
         .or(z.literal("").transform(() => undefined)),
-      name: z.string().trim().min(2, "Enter your name").max(60),
+      name: z.string().trim().max(60).default(""),
       phone: phoneSchema(brand.region),
       notes: z.string().trim().max(200).optional(),
       items: z
@@ -120,6 +130,15 @@ export const createOrderSchema = (
         )
         .min(1, "Your cart is empty")
         .max(30),
+    })
+    // Guests at a table can be found by their table number, so only they may stay anonymous.
+    .refine((v) => v.type === "dine_in" || v.name.length >= 2, {
+      path: ["name"],
+      message: "Enter your name",
+    })
+    .refine((v) => v.type === "dine_in" || !!v.phone, {
+      path: ["phone"],
+      message: brand.region.phone.error,
     })
     .refine((v) => v.type !== "dine_in" || !!v.table, {
       path: ["table"],
