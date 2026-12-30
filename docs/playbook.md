@@ -7,6 +7,7 @@ Never write secret values here.
 
 - Work now goes through `develop` with one approved plan per change; see "How work gets done" in `AGENTS.md`. Before, changes
   went straight to `main`.
+- A merge into `develop` opens the release pull request by itself (`release-pr.yml`, copied from `SI-Software-kit`).
 - The owner wants to make this repository public later, so nothing here names one restaurant. Before that: decide on the
   git history (early commits name a real business and its phone number), the licence (MIT now) and an npm name
   (`restaurant-kit` is taken).
