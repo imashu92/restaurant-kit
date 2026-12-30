@@ -69,7 +69,7 @@ export function PushButton({
             : label}
       </button>
       {state === "error" && (
-        <p role="alert" className="mt-1 text-xs text-spice-dark">
+        <p role="alert" className="mt-1 text-xs text-primary-dark">
           {message}
         </p>
       )}

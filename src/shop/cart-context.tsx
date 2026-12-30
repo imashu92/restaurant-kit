@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import type { MenuItem } from "../lib/menu-types";
-import { countBuckets, isBulk } from "../lib/schedule";
+import { countPacks, isBulk } from "../lib/schedule";
 import { computeTotals, type Totals } from "../lib/money";
 
 interface State {
@@ -56,8 +56,8 @@ interface CartApi {
   ready: boolean;
   lines: CartLine[];
   count: number;
-  /** Items sold by the bucket; enough of them make the order a bulk order. */
-  buckets: number;
+  /** Items sold by the pack; enough of them make the order a bulk order. */
+  packs: number;
   bulk: boolean;
   totals: Totals;
   table: string | null;
@@ -133,12 +133,12 @@ export function CartProvider({
       const item = menuById.get(id);
       return item ? [{ item, qty }] : [];
     });
-    const buckets = countBuckets(lines);
+    const packs = countPacks(lines);
     return {
       ready,
       lines,
-      buckets,
-      bulk: isBulk(buckets, BRAND.bulk),
+      packs,
+      bulk: isBulk(packs, BRAND.bulk),
       count: lines.reduce((n, l) => n + l.qty, 0),
       totals: computeTotals(
         lines.map((l) => ({ unitPrice: l.item.price, qty: l.qty })),

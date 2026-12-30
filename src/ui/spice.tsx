@@ -6,7 +6,7 @@ export function Spice({ level }: { level: 0 | 1 | 2 | 3 }) {
   if (level === 0) return null;
   return (
     <span
-      className="inline-flex items-center gap-0.5 text-spice"
+      className="inline-flex items-center gap-0.5 text-primary"
       title={LABELS[level]}
     >
       {Array.from({ length: level }, (_, i) => (

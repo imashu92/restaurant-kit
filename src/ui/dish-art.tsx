@@ -1,6 +1,11 @@
 import Image from "next/image";
 import {
   FaBowlFood,
+  FaBurger,
+  FaIceCream,
+  FaLeaf,
+  FaMugSaucer,
+  FaPizzaSlice,
   FaBowlRice,
   FaBreadSlice,
   FaCheese,
@@ -24,6 +29,12 @@ const ART: Record<
   paneer: { icon: FaCheese, from: "#f2a65a", to: "#d4682b" },
   dal: { icon: FaBowlFood, from: "#e8b53a", to: "#b57a14" },
   tikka: { icon: FaFire, from: "#e8683a", to: "#8f2418" },
+  pizza: { icon: FaPizzaSlice, from: "#f2b35a", to: "#c4482a" },
+  burger: { icon: FaBurger, from: "#e5a54b", to: "#8a4b1f" },
+  noodles: { icon: FaBowlFood, from: "#f0c36a", to: "#b8642a" },
+  salad: { icon: FaLeaf, from: "#9ccb6b", to: "#3f7d3a" },
+  dessert: { icon: FaIceCream, from: "#f0a8b8", to: "#a8506e" },
+  drink: { icon: FaMugSaucer, from: "#b98a68", to: "#5a3a2a" },
 };
 
 /**

@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "../src/styles.css";
+@import "../src/themes/forest.css";
+@import "../src/themes/chilli.css";
+@source "../stories";

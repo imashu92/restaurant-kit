@@ -10,7 +10,7 @@ export interface MenuItem {
   /** A Category id. */
   category: string;
   description: string;
-  /** Whole rupees, GST excluded. */
+  /** A whole number in the region's price unit: 320 is ₹320 in India, 1250 is $12.50 in the US. */
   price: number;
   veg: boolean;
   /** 0 = mild, 1 = medium, 2 = hot, 3 = fiery */
@@ -29,10 +29,16 @@ export interface MenuItem {
     | "bread"
     | "paneer"
     | "dal"
-    | "tikka";
+    | "tikka"
+    | "pizza"
+    | "burger"
+    | "noodles"
+    | "salad"
+    | "dessert"
+    | "drink";
   /**
-   * Set when this item is one size of a dish sold by the bucket. Every size is its own menu item, so each has
+   * Set when this item is one size of a dish sold in packs (bucket, tray, box…). Every size is its own menu item, so each has
    * its own price and sold-out switch; items with the same `dish` are shown together. Buckets count towards bulk.
    */
-  bucket?: { dish: string; size: string; feeds: number };
+  pack?: { dish: string; size: string; feeds: number };
 }

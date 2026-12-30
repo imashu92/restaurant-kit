@@ -7,7 +7,7 @@ export function resolveSiteUrl(
   env: Record<string, string | undefined> = process.env,
 ): string {
   const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
-  // A bare domain ("handihouse.in") gets https://, or new URL() in the layout would fail the build.
+  // A bare domain ("corner-kitchen.example") gets https://, or new URL() in the layout would fail the build.
   if (explicit) return withScheme(explicit);
   const vercel = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercel)

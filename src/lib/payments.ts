@@ -2,8 +2,8 @@
  * PAYMENTS — PLACEHOLDER (intentionally not integrated yet).
  *
  * Today every order is "pay at counter": payment.status starts as "pending" and the owner
- * marks it "paid" when they collect cash/UPI. To add online payments later:
- *   1. Implement PaymentProvider below (e.g. Razorpay Orders API for UPI/cards).
+ * marks it "paid" when they collect the money. To add online payments later:
+ *   1. Implement PaymentProvider below (e.g. Stripe, Razorpay).
  *   2. Add a POST /api/payments/webhook route that verifies the provider signature and
  *      sets order.payment.status = "paid".
  *   3. Flip ONLINE_PAYMENTS_ENABLED and extend Order["payment"]["method"] in lib/orders.ts.

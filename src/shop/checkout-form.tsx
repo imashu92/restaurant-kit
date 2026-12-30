@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FaLock, FaStore } from "react-icons/fa6";
-import { Handi } from "../ui/handi";
+import { CookingPot } from "../ui/cooking-pot";
 import { VegMark } from "../ui/veg-mark";
-import { formatINR } from "../lib/money";
+import { formatMoney } from "../lib/money";
 import { rememberOrder } from "../lib/my-orders";
 import { ORDER_TYPE_LABEL } from "../lib/order-copy";
 import type { OrderType } from "../lib/orders";
@@ -27,17 +27,8 @@ const PROFILE_KEY = `${BRAND.id}.profile.v1`;
 
 export function CheckoutForm() {
   const router = useRouter();
-  const {
-    ready,
-    lines,
-    buckets,
-    bulk,
-    totals,
-    table,
-    setTable,
-    setQty,
-    clear,
-  } = useCart();
+  const { ready, lines, packs, bulk, totals, table, setTable, setQty, clear } =
+    useCart();
   const [type, setType] = useState<OrderType | null>(null);
   const [name, setName] = useState(() => readProfile().name);
   const [phone, setPhone] = useState(() => readProfile().phone);
@@ -68,7 +59,7 @@ export function CheckoutForm() {
   if (lines.length === 0) {
     return (
       <div className="py-20 text-center">
-        <Handi state="resting" className="mx-auto size-32" />
+        <CookingPot state="resting" className="mx-auto size-32" />
         <p className="font-display text-2xl">Your cart is empty</p>
         <Link href="/#menu" className="btn-primary mt-4">
           Browse the menu
@@ -136,10 +127,10 @@ export function CheckoutForm() {
             {BRAND.orderTypes.map((value) => (
               <label
                 key={value}
-                className={`cursor-pointer rounded-xl border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-spice ${
+                className={`cursor-pointer rounded-xl border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${
                   effectiveType === value
-                    ? "border-spice bg-spice/5"
-                    : "border-line hover:bg-sand/50"
+                    ? "border-primary bg-primary/5"
+                    : "border-line hover:bg-canvas-dark/50"
                 }`}
               >
                 <input
@@ -204,14 +195,14 @@ export function CheckoutForm() {
                 type="datetime-local"
                 className="field mt-1"
                 value={when}
-                min={toLocalInput(earliestTime(openedAt, buckets, BRAND.bulk))}
+                min={toLocalInput(earliestTime(openedAt, packs, BRAND.bulk))}
                 onChange={(e) => setWhen(e.target.value)}
                 required={bulk}
                 aria-invalid={error?.field === "when"}
               />
               <span className="mt-1 block text-xs text-muted">
                 {bulk
-                  ? `This is a bulk order (${buckets} buckets), so we need at least ${BRAND.bulk.leadHours} hours' notice.`
+                  ? `This is a bulk order (${packs} ${BRAND.bulk.unit.many}), so we need at least ${BRAND.bulk.leadHours} hours' notice.`
                   : "Leave empty to get it as soon as it's ready."}
               </span>
             </label>
@@ -242,7 +233,7 @@ export function CheckoutForm() {
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              placeholder="10-digit number"
+              placeholder={BRAND.region.phone.hint}
               required
               aria-invalid={error?.field === "phone"}
             />
@@ -268,13 +259,13 @@ export function CheckoutForm() {
         <div className="card p-5">
           <h2 className="font-display text-xl">Payment</h2>
           <div className="mt-3 space-y-3">
-            <label className="flex items-start gap-3 rounded-xl border border-spice bg-spice/5 p-3.5">
+            <label className="flex items-start gap-3 rounded-xl border border-primary bg-primary/5 p-3.5">
               <input
                 type="radio"
                 name="pay"
                 defaultChecked
                 readOnly
-                className="mt-1 accent-spice"
+                className="mt-1 accent-primary"
               />
               <span>
                 <span className="flex items-center gap-2 font-semibold">
@@ -283,8 +274,8 @@ export function CheckoutForm() {
                 </span>
                 <span className="block text-sm text-muted">
                   {delivery
-                    ? "Cash or UPI when your order arrives."
-                    : "Cash or UPI once you've enjoyed your meal."}
+                    ? `${BRAND.region.payInPerson} when your order arrives.`
+                    : `${BRAND.region.payInPerson} once you've enjoyed your meal.`}
                 </span>
               </span>
             </label>
@@ -293,9 +284,9 @@ export function CheckoutForm() {
               <input type="radio" name="pay" disabled className="mt-1" />
               <span>
                 <span className="flex items-center gap-2 font-semibold">
-                  <FaLock aria-hidden /> Pay online (UPI / cards)
+                  <FaLock aria-hidden /> Pay online
                   {!ONLINE_PAYMENTS_ENABLED && (
-                    <span className="rounded-full bg-sand px-2 py-0.5 text-[11px] font-bold uppercase text-muted">
+                    <span className="rounded-full bg-canvas-dark px-2 py-0.5 text-[11px] font-bold uppercase text-muted">
                       Coming soon
                     </span>
                   )}
@@ -325,20 +316,20 @@ export function CheckoutForm() {
                 label={item.name}
               />
               <span className="w-14 text-right tabular-nums">
-                {formatINR(item.price * qty)}
+                {formatMoney(item.price * qty)}
               </span>
             </li>
           ))}
         </ul>
         <div className="space-y-1.5 border-t border-line pt-3 text-sm">
-          <Row label="Subtotal" value={formatINR(totals.subtotal)} />
-          <Row label="GST" value={formatINR(totals.tax)} />
-          <Row label="To pay" value={formatINR(totals.total)} strong />
+          <Row label="Subtotal" value={formatMoney(totals.subtotal)} />
+          <Row label={BRAND.region.tax.name} value={formatMoney(totals.tax)} />
+          <Row label="To pay" value={formatMoney(totals.total)} strong />
         </div>
         {error && (
           <p
             role="alert"
-            className="rounded-lg bg-spice/10 p-3 text-sm font-medium text-spice-dark"
+            className="rounded-lg bg-primary/10 p-3 text-sm font-medium text-primary-dark"
           >
             {error.message}
           </p>
@@ -348,7 +339,9 @@ export function CheckoutForm() {
           disabled={busy}
           className="btn-primary w-full !min-h-12 text-base"
         >
-          {busy ? "Placing order…" : `Place order · ${formatINR(totals.total)}`}
+          {busy
+            ? "Placing order…"
+            : `Place order · ${formatMoney(totals.total)}`}
         </button>
         <p className="text-center text-xs text-muted">
           You won't be charged online.{" "}

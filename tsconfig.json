@@ -12,8 +12,19 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "paths": { "@brand/*": ["./preview/brand/*"] }
+    "paths": {
+      "@brand/*": ["./test/brand/*"],
+      "restaurant-kit/lib/store": ["./src/lib/store/index.ts"],
+      "restaurant-kit/*": ["./src/*"]
+    }
   },
-  "include": ["src", "preview", "test", "*.ts"],
-  "exclude": ["node_modules", "preview/.next"]
+  "include": [
+    "src",
+    "test",
+    "stories",
+    ".storybook/*.ts",
+    ".storybook/*.tsx",
+    "*.ts"
+  ],
+  "exclude": ["node_modules"]
 }

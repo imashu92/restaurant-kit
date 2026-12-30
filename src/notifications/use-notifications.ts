@@ -19,7 +19,7 @@ import {
 } from "../lib/notifications";
 
 const seenKey = (m: FeedMode) => `${BRAND.id}.notif.seen.${m}`;
-const SEEN_EVENT = "hh-notif-seen";
+const SEEN_EVENT = "kit-notif-seen";
 
 function subscribe(cb: () => void) {
   window.addEventListener(SEEN_EVENT, cb);

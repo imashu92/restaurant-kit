@@ -9,7 +9,7 @@ import {
   FaBowlFood,
   FaCheck,
   FaFire,
-  FaIndianRupeeSign,
+  FaMoneyBillWave,
   FaThumbsUp,
 } from "react-icons/fa6";
 import type { FeedMode, NotificationEvent } from "../lib/notifications";
@@ -21,13 +21,13 @@ const ICON: Record<
   HistoryKind,
   { icon: React.ComponentType<{ "aria-hidden"?: boolean }>; tone: string }
 > = {
-  placed: { icon: FaBellConcierge, tone: "bg-spice/10 text-spice" },
-  accepted: { icon: FaThumbsUp, tone: "bg-saffron/25 text-saffron-ink" },
-  preparing: { icon: FaFire, tone: "bg-saffron/25 text-saffron-ink" },
-  ready: { icon: FaBowlFood, tone: "bg-leaf/15 text-leaf" },
-  completed: { icon: FaCheck, tone: "bg-leaf/15 text-leaf" },
-  cancelled: { icon: FaBan, tone: "bg-spice/10 text-spice-dark" },
-  paid: { icon: FaIndianRupeeSign, tone: "bg-leaf/15 text-leaf" },
+  placed: { icon: FaBellConcierge, tone: "bg-primary/10 text-primary" },
+  accepted: { icon: FaThumbsUp, tone: "bg-accent/25 text-accent-ink" },
+  preparing: { icon: FaFire, tone: "bg-accent/25 text-accent-ink" },
+  ready: { icon: FaBowlFood, tone: "bg-success/15 text-success" },
+  completed: { icon: FaCheck, tone: "bg-success/15 text-success" },
+  cancelled: { icon: FaBan, tone: "bg-primary/10 text-primary-dark" },
+  paid: { icon: FaMoneyBillWave, tone: "bg-success/15 text-success" },
 };
 
 export function NotificationFeed({
@@ -75,7 +75,7 @@ export function NotificationFeed({
                 role="tab"
                 aria-selected={filter === id}
                 onClick={() => setFilter(id)}
-                className={`btn !min-h-10 ${filter === id ? "bg-ink text-cream" : "bg-white text-ink/70 ring-1 ring-line"}`}
+                className={`btn !min-h-10 ${filter === id ? "bg-ink text-canvas" : "bg-white text-ink/70 ring-1 ring-line"}`}
               >
                 {label}
               </button>
@@ -96,7 +96,7 @@ export function NotificationFeed({
       {error && (
         <p
           role="alert"
-          className="mb-3 rounded-lg bg-spice/10 p-3 text-sm font-medium text-spice-dark"
+          className="mb-3 rounded-lg bg-primary/10 p-3 text-sm font-medium text-primary-dark"
         >
           Couldn't refresh just now — showing the last update. We'll keep
           trying.
@@ -124,12 +124,12 @@ export function NotificationFeed({
               <li key={e.id}>
                 <Link
                   href={e.href}
-                  className={`relative flex items-start gap-3 p-4 transition hover:bg-sand/50 ${fresh ? "bg-spice/[0.04]" : ""}`}
+                  className={`relative flex items-start gap-3 p-4 transition hover:bg-canvas-dark/50 ${fresh ? "bg-primary/[0.04]" : ""}`}
                 >
                   {fresh && (
                     <span
                       aria-hidden
-                      className="absolute left-1 top-1/2 size-2 -translate-y-1/2 rounded-full bg-spice"
+                      className="absolute left-1 top-1/2 size-2 -translate-y-1/2 rounded-full bg-primary"
                     />
                   )}
                   <span

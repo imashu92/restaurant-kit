@@ -1,0 +1,21 @@
+/* Bottle green and brass. Headings use Rozha One if the app loads it: @fontsource/rozha-one */
+:root:not([data-theme]),
+[data-theme="forest"] {
+  --font-display: "Rozha One", Georgia, serif;
+  --color-canvas: #f6f4ea;
+  --color-canvas-dark: #e8e5d3;
+  --color-ink: #14211b;
+  --color-muted: #55615a;
+  --color-line: #d8d6c2;
+  --color-primary: #0f5a43;
+  --color-primary-dark: #0a3f2f;
+  --color-accent: #dba53a;
+  --color-accent-ink: #654300;
+  --color-success: #2a6c2d;
+}
+[data-theme="forest"] .font-display,
+:root:not([data-theme]) .font-display {
+  /* Rozha One has a single, already heavy weight: don't let the browser fake a bolder one. */
+  font-synthesis: none;
+  letter-spacing: 0;
+}

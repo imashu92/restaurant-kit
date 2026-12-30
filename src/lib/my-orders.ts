@@ -7,7 +7,7 @@ import { BRAND } from "@brand/config";
 const KEY = `${BRAND.id}.orders.v1`;
 const MAX = 20;
 /** Fired (same tab) whenever this device remembers a new order, so live listeners can pick it up. */
-export const MY_ORDERS_EVENT = "hh-my-orders";
+export const MY_ORDERS_EVENT = "kit-my-orders";
 
 export function getMyOrderIds(): string[] {
   try {

@@ -1,4 +1,5 @@
 import type { OrderType } from "./orders";
+import type { Region } from "./region";
 
 /**
  * What an app must tell the kit about its business. The app exports it as `BRAND` from the file it maps to
@@ -7,8 +8,12 @@ import type { OrderType } from "./orders";
 export interface BrandSettings {
   /** Prefix for what the app saves in the browser. Changing it later forgets customers' carts. */
   id: string;
+  /** Country settings: INDIA, USA or UK from `lib/region`, or your own. */
+  region: Region;
   /** Ways to order, in the order checkout shows them. */
   orderTypes: readonly OrderType[];
+  /** Other words for them, e.g. `{ takeaway: "Pickup" }`. */
+  orderTypeLabels?: Partial<Record<OrderType, string>>;
   /** Used at checkout unless the customer scanned a table QR code. */
   defaultOrderType: OrderType;
   /** Most of one item in an order. */
@@ -16,13 +21,17 @@ export interface BrandSettings {
   /** Advance and bulk ordering; null turns both off. */
   bulk: BulkSettings | null;
   searchPlaceholder: string;
+  /** The green and red vegetarian marks used in India. Shown unless set to false. */
+  vegMarks?: boolean;
   /** Adds "Staff sign in" to the footer: an app on the home screen has no address bar to type /login into. */
   staffLink: boolean;
 }
 
 export interface BulkSettings {
-  /** From this many buckets an order counts as bulk and needs a date and time. */
-  minBuckets: number;
+  /** What customers call a pack: `{ one: "bucket", many: "buckets" }`, or tray, box, platter… */
+  unit: { one: string; many: string };
+  /** From this many packs an order counts as bulk and needs a date and time. */
+  minPacks: number;
   /** Notice the kitchen needs for a bulk order. */
   leadHours: number;
   /** How far ahead an order may be booked. */

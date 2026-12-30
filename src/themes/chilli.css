@@ -1,0 +1,18 @@
+/* Chilli red and saffron on warm cream, the kit's default colours. Headings use Anek Latin if the app loads it:
+   @fontsource-variable/anek-latin */
+:root:not([data-theme]),
+[data-theme="chilli"] {
+  --font-display:
+    "Anek Latin Variable", var(--font-body, ui-sans-serif), system-ui,
+    sans-serif;
+  --color-canvas: #fbf6ee;
+  --color-canvas-dark: #f1e8d9;
+  --color-ink: #261b17;
+  --color-muted: #6f625a;
+  --color-line: #e6dccb;
+  --color-primary: #b3261e;
+  --color-primary-dark: #8f1d17;
+  --color-accent: #e9a21b;
+  --color-accent-ink: #7a5200;
+  --color-success: #2a6c2d;
+}

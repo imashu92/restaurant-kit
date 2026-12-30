@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { BRAND } from "@brand/config";
 import { CATEGORIES } from "@brand/menu";
 import type { MenuItem } from "../lib/menu-types";
 import { VegMark } from "../ui/veg-mark";
-import { formatINR } from "../lib/money";
+import {
+  CURRENCY_SYMBOL,
+  formatMoney,
+  priceFromInput,
+  priceToInput,
+} from "../lib/money";
 
 type Draft = { name: string; description: string; price: string };
 
@@ -69,14 +75,17 @@ export function MenuManager({
     setDraft({
       name: item.name,
       description: item.description,
-      price: String(item.price),
+      price: priceToInput(item.price, BRAND.region),
     });
   }
 
   async function save(item: MenuItem) {
-    const price = Number(draft.price);
-    if (!Number.isInteger(price) || price < 1 || price > 10000) {
-      return setError("Enter the price as a whole number of rupees (1–10000).");
+    const price = priceFromInput(draft.price, BRAND.region);
+    const max = 10_000 * 10 ** BRAND.region.priceDecimals;
+    if (price === null || price < 1 || price > max) {
+      return setError(
+        `Enter a price up to ${formatMoney(max)}${BRAND.region.priceDecimals ? "" : ", without decimals"}.`,
+      );
     }
     setBusy(true);
     setError("");
@@ -144,7 +153,7 @@ export function MenuManager({
       {error && (
         <p
           role="alert"
-          className="sticky top-20 z-20 rounded-lg bg-spice/10 p-3 shadow text-sm font-medium text-spice-dark"
+          className="sticky top-20 z-20 rounded-lg bg-primary/10 p-3 shadow text-sm font-medium text-primary-dark"
         >
           {error}
         </p>
@@ -152,7 +161,7 @@ export function MenuManager({
       {saved && (
         <p
           role="status"
-          className="sticky top-20 z-20 rounded-lg bg-leaf/10 p-3 shadow text-sm font-medium text-leaf"
+          className="sticky top-20 z-20 rounded-lg bg-success/10 p-3 shadow text-sm font-medium text-success"
         >
           {saved}
         </p>
@@ -174,13 +183,13 @@ export function MenuManager({
                         <span className="block font-medium">
                           {i.name}
                           {edited.has(i.id) && (
-                            <span className="ml-2 rounded-full bg-saffron/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-saffron-ink">
+                            <span className="ml-2 rounded-full bg-accent/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-accent-ink">
                               Edited
                             </span>
                           )}
                         </span>
                         <span className="text-sm font-semibold tabular-nums">
-                          {formatINR(i.price)}
+                          {formatMoney(i.price)}
                         </span>
                       </span>
                       <button
@@ -197,14 +206,14 @@ export function MenuManager({
                         aria-checked={!out}
                         aria-label={`${i.name} available`}
                         onClick={() => toggle(i.id, !out)}
-                        className={`relative h-8 w-14 shrink-0 rounded-full transition ${out ? "bg-line" : "bg-leaf"}`}
+                        className={`relative h-8 w-14 shrink-0 rounded-full transition ${out ? "bg-line" : "bg-success"}`}
                       >
                         <span
                           className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${out ? "left-1" : "left-7"}`}
                         />
                       </button>
                       <span
-                        className={`w-16 text-xs font-bold uppercase ${out ? "text-spice" : "text-leaf"}`}
+                        className={`w-16 text-xs font-bold uppercase ${out ? "text-primary" : "text-success"}`}
                       >
                         {out ? "Sold out" : "Available"}
                       </span>
@@ -212,7 +221,7 @@ export function MenuManager({
 
                     {isEditing && (
                       <form
-                        className="mt-4 grid gap-3 rounded-xl bg-sand/60 p-4 sm:grid-cols-[1fr_8rem]"
+                        className="mt-4 grid gap-3 rounded-xl bg-canvas-dark/60 p-4 sm:grid-cols-[1fr_8rem]"
                         onSubmit={(e) => {
                           e.preventDefault();
                           save(i);
@@ -232,17 +241,19 @@ export function MenuManager({
                           />
                         </label>
                         <label className="block">
-                          <span className="text-sm font-medium">Price (₹)</span>
+                          <span className="text-sm font-medium">
+                            Price ({CURRENCY_SYMBOL})
+                          </span>
                           <input
                             className="field mt-1"
                             value={draft.price}
                             onChange={(e) =>
                               setDraft({
                                 ...draft,
-                                price: e.target.value.replace(/\D/g, ""),
+                                price: e.target.value.replace(/[^\d.]/g, ""),
                               })
                             }
-                            inputMode="numeric"
+                            inputMode="decimal"
                             required
                           />
                         </label>
@@ -272,7 +283,7 @@ export function MenuManager({
                           {edited.has(i.id) && (
                             <button
                               type="button"
-                              className="btn-ghost text-spice"
+                              className="btn-ghost text-primary"
                               disabled={busy}
                               onClick={() => reset(i)}
                             >

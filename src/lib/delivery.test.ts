@@ -16,7 +16,7 @@ const order: Order = {
   customer: {
     name: "Asha",
     phone: "9876543210",
-    address: "12 Lanka Road, Varanasi",
+    address: "12 Lanka Road, Sampletown",
   },
   scheduledFor: "2027-01-02T14:00:00.000Z",
   bulk: true,

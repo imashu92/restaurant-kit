@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { FaCheck } from "react-icons/fa6";
 import { useCustomerLive } from "../live/customer-live";
 import { PushButton } from "../live/push-button";
-import { Handi, type HandiState } from "../ui/handi";
-import { RESTAURANT } from "@brand/config";
-import { formatINR } from "../lib/money";
+import { CookingPot, type CookingPotState } from "../ui/cooking-pot";
+import { BRAND, RESTAURANT } from "@brand/config";
+import { formatMoney } from "../lib/money";
 import { deliveryStatus, orderSummary } from "../lib/order-copy";
 import { rememberOrder } from "../lib/my-orders";
 import { isOpenStatus, type OrderStatus } from "../lib/orders";
@@ -38,7 +38,7 @@ const STEPS: { status: OrderStatus; label: string; hint: string }[] = [
   { status: "completed", label: "Completed", hint: "Enjoy your meal!" },
 ];
 
-const POT: Record<OrderStatus, HandiState> = {
+const POT: Record<OrderStatus, CookingPotState> = {
   placed: "resting",
   accepted: "resting",
   preparing: "simmering",
@@ -107,11 +107,11 @@ export function OrderTracker({
   return (
     <div className="space-y-6">
       <div className="card rounded-3xl p-6 text-center">
-        <Handi state={POT[order.status]} className="mx-auto size-36" />
+        <CookingPot state={POT[order.status]} className="mx-auto size-36" />
         <p className="text-sm font-semibold uppercase tracking-widest text-muted">
           Order number
         </p>
-        <p className="font-display text-6xl font-bold text-spice">
+        <p className="font-display text-6xl font-bold text-primary">
           #{order.number}
         </p>
         <p className="mt-2 text-sm text-muted">
@@ -122,9 +122,9 @@ export function OrderTracker({
       {cancelled ? (
         <div
           role="status"
-          className="card border-spice/40 bg-spice/5 p-5 text-center"
+          className="card border-primary/40 bg-primary/5 p-5 text-center"
         >
-          <p className="font-semibold text-spice-dark">
+          <p className="font-semibold text-primary-dark">
             This order was cancelled.
           </p>
           <p className="mt-1 text-sm text-muted">
@@ -152,7 +152,7 @@ export function OrderTracker({
                     className="absolute left-9 top-1/2 -ml-px h-full w-0.5 bg-line"
                   >
                     <span
-                      className={`block size-full origin-top bg-leaf transition-transform duration-700 ease-out-soft ${done ? "" : "scale-y-0"}`}
+                      className={`block size-full origin-top bg-success transition-transform duration-700 ease-out-soft ${done ? "" : "scale-y-0"}`}
                     />
                   </span>
                 )}
@@ -160,10 +160,10 @@ export function OrderTracker({
                   key={done ? "done" : now ? "now" : "next"}
                   className={`relative grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
                     done
-                      ? "animate-pop bg-leaf text-white"
+                      ? "animate-pop bg-success text-white"
                       : now
-                        ? "animate-ring bg-saffron text-ink"
-                        : "bg-sand text-muted"
+                        ? "animate-ring bg-accent text-ink"
+                        : "bg-canvas-dark text-muted"
                   }`}
                 >
                   {done ? <FaCheck aria-hidden /> : i + 1}
@@ -188,7 +188,7 @@ export function OrderTracker({
       {order.status === "ready" && (
         <p
           role="status"
-          className="card border-leaf/40 bg-leaf/10 p-4 animate-pop text-center font-semibold text-leaf"
+          className="card border-success/40 bg-success/10 p-4 animate-pop text-center font-semibold text-success"
         >
           {order.type === "delivery"
             ? "Your order is on its way! 🛵"
@@ -221,17 +221,19 @@ export function OrderTracker({
                 {l.qty} × {l.name}
               </span>
               <span className="tabular-nums">
-                {formatINR(l.unitPrice * l.qty)}
+                {formatMoney(l.unitPrice * l.qty)}
               </span>
             </li>
           ))}
         </ul>
         {order.notes && (
-          <p className="rounded-lg bg-sand p-3 text-sm">📝 {order.notes}</p>
+          <p className="rounded-lg bg-canvas-dark p-3 text-sm">
+            📝 {order.notes}
+          </p>
         )}
         <div className="space-y-1.5 border-t border-line pt-3 text-sm">
-          <Row label="Subtotal" value={formatINR(order.subtotal)} />
-          <Row label="GST" value={formatINR(order.tax)} />
+          <Row label="Subtotal" value={formatMoney(order.subtotal)} />
+          <Row label={BRAND.region.tax.name} value={formatMoney(order.tax)} />
           <Row
             label={
               order.payment.status === "paid"
@@ -240,7 +242,7 @@ export function OrderTracker({
                   ? "To pay on delivery"
                   : "To pay at counter"
             }
-            value={formatINR(order.total)}
+            value={formatMoney(order.total)}
             strong
           />
         </div>

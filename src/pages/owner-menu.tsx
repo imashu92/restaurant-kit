@@ -1,4 +1,5 @@
 import { MenuManager } from "../staff/menu-manager";
+import { BRAND } from "@brand/config";
 import { MENU } from "@brand/menu";
 import { requireRolePage } from "../lib/auth/server";
 import { loadMenu } from "../lib/menu";
@@ -15,7 +16,9 @@ export default async function OwnerMenuPage() {
       <p className="mb-6 mt-1 text-sm text-muted">
         Change a dish&apos;s name, description or price, or switch it off when
         you run out. Changes go live for customers immediately. Orders already
-        placed keep the price they were ordered at. Prices are before GST.
+        placed keep the price they were ordered at. Prices{" "}
+        {BRAND.region.tax.included ? "include" : "are before"}{" "}
+        {BRAND.region.tax.name}.
       </p>
       <MenuManager
         items={items}

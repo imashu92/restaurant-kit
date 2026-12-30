@@ -1,6 +1,6 @@
 import "server-only";
 import { RESTAURANT } from "@brand/config";
-import { formatINR } from "./money";
+import { formatMoney } from "./money";
 import { orderPlace } from "./order-copy";
 import type { Order } from "./orders";
 import { pushConfigured, pushNewOrderToStaff } from "./push";
@@ -40,7 +40,7 @@ export function orderMessage(order: Order): string {
     `<b>🛎 New ${order.bulk ? "BULK " : ""}order #${order.number}</b> — ${esc(orderPlace(order))}`,
     lines,
     order.notes ? `📝 ${esc(order.notes)}` : "",
-    `<b>${formatINR(order.total)}</b> (${order.type === "delivery" ? "pay on delivery" : "pay at counter"})`,
+    `<b>${formatMoney(order.total)}</b> (${order.type === "delivery" ? "pay on delivery" : "pay at counter"})`,
     `${esc(order.customer.name)} · ${esc(order.customer.phone)}`,
     order.customer.address ? `📍 ${esc(order.customer.address)}` : "",
   ]

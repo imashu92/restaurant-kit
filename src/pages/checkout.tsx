@@ -12,7 +12,7 @@ export default function CheckoutPage() {
     <main className="mx-auto max-w-5xl px-4 py-8">
       <Link
         href="/#menu"
-        className="text-sm font-medium text-spice hover:underline"
+        className="text-sm font-medium text-primary hover:underline"
       >
         ← Back to menu
       </Link>

@@ -2,7 +2,7 @@ import { FaCircleCheck, FaTriangleExclamation } from "react-icons/fa6";
 import { TelegramSetup } from "../staff/telegram-setup";
 import { TestNotification } from "../staff/test-notification";
 import { requireRolePage } from "../lib/auth/server";
-import { IS_PROD, TAX_RATE } from "@brand/config";
+import { BRAND, IS_PROD, TAX_RATE } from "@brand/config";
 import { notificationChannels } from "../lib/notify";
 import { ONLINE_PAYMENTS_ENABLED } from "../lib/payments";
 import { isFirebaseClientConfigured } from "../lib/firebase/config";
@@ -137,7 +137,7 @@ export default async function AdminPage() {
     ["Site URL", process.env.NEXT_PUBLIC_SITE_URL ?? "(not set)"],
     ["Menu items", String(MENU.length)],
     ["Orders found (sample of 5)", String(orderCount)],
-    ["GST rate", `${(TAX_RATE * 100).toFixed(1)}%`],
+    [`${BRAND.region.tax.name} rate`, `${(TAX_RATE * 100).toFixed(1)}%`],
   ];
 
   return (
@@ -152,12 +152,12 @@ export default async function AdminPage() {
           <li key={c.label} className="flex items-start gap-3 p-4">
             {c.level === "ok" ? (
               <FaCircleCheck
-                className="mt-1 shrink-0 text-leaf"
+                className="mt-1 shrink-0 text-success"
                 aria-label="OK"
               />
             ) : (
               <FaTriangleExclamation
-                className="mt-1 shrink-0 text-saffron"
+                className="mt-1 shrink-0 text-accent"
                 aria-label="Needs attention"
               />
             )}

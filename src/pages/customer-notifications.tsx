@@ -20,7 +20,7 @@ export default async function CustomerNotificationsPage() {
         Updates on the orders you placed from this device.
       </p>
       {session && (
-        <p className="mb-4 rounded-xl bg-saffron/20 p-3 text-sm">
+        <p className="mb-4 rounded-xl bg-accent/20 p-3 text-sm">
           You're signed in as staff. This page only shows orders placed from
           this device —{" "}
           <Link href="/owner/notifications" className="font-semibold underline">

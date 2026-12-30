@@ -4,8 +4,8 @@ import { BRAND } from "@brand/config";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { FaMinus, FaPlus, FaXmark } from "react-icons/fa6";
-import { formatINR } from "../lib/money";
-import { Handi } from "../ui/handi";
+import { formatMoney } from "../lib/money";
+import { CookingPot } from "../ui/cooking-pot";
 import { VegMark } from "../ui/veg-mark";
 import { useCart } from "./cart-context";
 import { useCartWhatsappOrder, WhatsAppOrderButton } from "./whatsapp-order";
@@ -20,10 +20,10 @@ export function Stepper({
   label: string;
 }) {
   return (
-    <div className="inline-flex h-11 items-center rounded-full border border-spice/40 bg-white text-spice">
+    <div className="inline-flex h-11 items-center rounded-full border border-primary/40 bg-white text-primary">
       <button
         type="button"
-        className="grid size-11 place-items-center rounded-full transition active:scale-90 hover:bg-spice/5"
+        className="grid size-11 place-items-center rounded-full transition active:scale-90 hover:bg-primary/5"
         onClick={() => onChange(qty - 1)}
         aria-label={`Remove one ${label}`}
       >
@@ -39,7 +39,7 @@ export function Stepper({
       </span>
       <button
         type="button"
-        className="grid size-11 place-items-center rounded-full transition active:scale-90 hover:bg-spice/5 disabled:opacity-40"
+        className="grid size-11 place-items-center rounded-full transition active:scale-90 hover:bg-primary/5 disabled:opacity-40"
         onClick={() => onChange(qty + 1)}
         disabled={qty >= BRAND.maxQty}
         aria-label={`Add one more ${label}`}
@@ -74,7 +74,7 @@ export function CartDrawer() {
     <dialog
       ref={dialogRef}
       aria-label="Your cart"
-      className="cart-sheet bg-cream text-ink shadow-2xl"
+      className="cart-sheet bg-canvas text-ink shadow-2xl"
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -97,7 +97,7 @@ export function CartDrawer() {
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <Handi state="resting" className="size-28" />
+            <CookingPot state="resting" className="size-28" />
             <p className="font-display text-xl">Your cart is empty</p>
             <p className="text-sm text-muted">
               Pick something delicious from the menu.
@@ -115,7 +115,7 @@ export function CartDrawer() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium leading-snug">{item.name}</p>
                     <p className="text-sm text-muted">
-                      {formatINR(item.price)} each
+                      {formatMoney(item.price)} each
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
@@ -125,16 +125,19 @@ export function CartDrawer() {
                       label={item.name}
                     />
                     <p className="font-semibold tabular-nums">
-                      {formatINR(item.price * qty)}
+                      {formatMoney(item.price * qty)}
                     </p>
                   </div>
                 </li>
               ))}
             </ul>
             <div className="shrink-0 space-y-2 border-t border-line bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-sm">
-              <Row label="Subtotal" value={formatINR(totals.subtotal)} />
-              <Row label="GST" value={formatINR(totals.tax)} />
-              <Row label="Total" value={formatINR(totals.total)} strong />
+              <Row label="Subtotal" value={formatMoney(totals.subtotal)} />
+              <Row
+                label={BRAND.region.tax.name}
+                value={formatMoney(totals.tax)}
+              />
+              <Row label="Total" value={formatMoney(totals.total)} strong />
               <button
                 type="button"
                 onClick={() => {

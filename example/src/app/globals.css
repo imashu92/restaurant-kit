@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "restaurant-kit/styles.css";
+/* Swap for another theme from the kit, or your own file with the same variables. */
+@import "restaurant-kit/themes/chilli.css";

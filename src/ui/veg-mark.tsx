@@ -1,4 +1,6 @@
-/** Standard Indian veg / non-veg food mark. */
+import { BRAND } from "@brand/config";
+
+/** Standard Indian veg / non-veg food mark. Draws nothing when the brand sets `vegMarks: false`. */
 export function VegMark({
   veg,
   className = "",
@@ -6,6 +8,7 @@ export function VegMark({
   veg: boolean;
   className?: string;
 }) {
+  if (BRAND.vegMarks === false) return null;
   const c = veg ? "#2f7d32" : "#a4251d";
   return (
     <span

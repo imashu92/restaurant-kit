@@ -1,0 +1,73 @@
+import { existsSync, readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const INDEX = "storybook-static/index.json";
+if (!existsSync(INDEX)) throw new Error("Run npm run storybook:build first.");
+const stories = Object.values(
+  JSON.parse(readFileSync(INDEX, "utf8")).entries as Record<
+    string,
+    { id: string; type: string }
+  >,
+).filter((e) => e.type === "story");
+
+const PRIMARY = { chilli: "#b3261e", forest: "#0f5a43" };
+
+for (const [theme, primary] of Object.entries(PRIMARY))
+  for (const { id } of stories)
+    test(`${theme}: ${id}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      await page.goto(
+        `/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`,
+      );
+      await expect(page.locator("#storybook-root > *").first()).toBeVisible();
+      await expect(page.locator(".sb-errordisplay")).toBeHidden();
+      expect(
+        await page
+          .locator("#storybook-root")
+          .evaluate((el) =>
+            getComputedStyle(el).getPropertyValue("--color-primary").trim(),
+          ),
+      ).toBe(primary);
+      expect(errors).toEqual([]);
+
+      const { violations } = await new AxeBuilder({ page })
+        .include("#storybook-root")
+        .withTags(["wcag2a", "wcag2aa"])
+        .analyze();
+      expect(
+        violations
+          .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+          .map((v) => `${v.id}: ${v.nodes[0]?.html}`),
+      ).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+        "wider than the phone",
+      ).toBeLessThanOrEqual(0);
+    });
+
+test("a demo order can be moved along by staff", async ({ page }) => {
+  await page.goto("/iframe.html?id=staff--orders&viewMode=story");
+  const card = page.locator("li.card").filter({ hasText: "#128" });
+  await card.getByRole("button", { name: "Accept order" }).click();
+  await page.getByRole("tab", { name: /In kitchen/ }).click();
+  await expect(
+    card.getByRole("button", { name: "Start cooking" }),
+  ).toBeVisible();
+});
+
+test("a price is edited in dollars and cents", async ({ page }) => {
+  await page.goto("/iframe.html?id=staff--menu-and-prices&viewMode=story");
+  const row = page.locator("li").filter({ hasText: "Hot Pepperoni" });
+  await row.getByRole("button", { name: "Edit" }).click();
+  await expect(row.getByLabel("Price ($)")).toHaveValue("16.95");
+  await row.getByLabel("Price ($)").fill("17.5");
+  await row.getByRole("button", { name: "Save changes" }).click();
+  await expect(row).toContainText("$17.50");
+});

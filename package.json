@@ -1,8 +1,8 @@
 {
   "name": "restaurant-kit",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
-  "description": "Shared look, components and ordering features for our food brands' websites",
+  "description": "Online ordering for restaurants: React components, staff screens and ordering rules for Next.js",
   "engines": {
     "node": ">=22.12"
   },
@@ -27,8 +27,10 @@
     "./pages/*": "./src/pages/*.tsx"
   },
   "scripts": {
-    "preview": "next dev preview -p 3200",
-    "preview:build": "next build preview",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook:build": "storybook build --quiet",
+    "test:stories": "playwright test",
+    "example": "bash scripts/try-example.sh",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -48,8 +50,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@fontsource-variable/anek-latin": "^6.0.1",
     "@fontsource/rozha-one": "^5.0.0",
+    "@playwright/test": "^1.63.0",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/addon-docs": "^11.1.2",
+    "@storybook/nextjs-vite": "^11.1.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
@@ -58,8 +65,28 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "prettier": "^3.10.2",
+    "storybook": "^11.1.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/imashu92/restaurant-kit.git"
+  },
+  "keywords": [
+    "restaurant",
+    "online-ordering",
+    "food-delivery",
+    "nextjs",
+    "react",
+    "tailwindcss",
+    "firebase",
+    "pwa"
+  ],
+  "overrides": {
+    "playwright-core": "1.63.0"
   }
 }

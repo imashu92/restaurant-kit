@@ -3,14 +3,14 @@ import { waNumber, whatsappLink, whatsappOrderText } from "./whatsapp";
 
 describe("whatsapp", () => {
   it("normalises the phone number for wa.me", () => {
-    expect(waNumber("+91 99182-46005")).toBe("919918246005");
-    expect(whatsappLink("+919918246005")).toBe("https://wa.me/919918246005");
+    expect(waNumber("+91 90000-00000")).toBe("919000000000");
+    expect(whatsappLink("+919000000000")).toBe("https://wa.me/919000000000");
   });
 
   it("encodes the message text", () => {
-    const url = whatsappLink("+919918246005", "2 × Biryani & raita\nTable 4");
+    const url = whatsappLink("+919000000000", "2 × Biryani & raita\nTable 4");
     expect(url).toBe(
-      "https://wa.me/919918246005?text=2%20%C3%97%20Biryani%20%26%20raita%0ATable%204",
+      "https://wa.me/919000000000?text=2%20%C3%97%20Biryani%20%26%20raita%0ATable%204",
     );
     expect(decodeURIComponent(new URL(url).searchParams.get("text")!)).toBe(
       "2 × Biryani & raita\nTable 4",
@@ -18,7 +18,7 @@ describe("whatsapp", () => {
   });
 
   it("builds an order message with lines, totals and details", () => {
-    const text = whatsappOrderText("Handi House", {
+    const text = whatsappOrderText("Sample Kitchen", {
       lines: [
         { name: "Mutton Biryani", qty: 2, unitPrice: 320 },
         { name: "Butter Naan", qty: 1, unitPrice: 60 },
@@ -31,7 +31,7 @@ describe("whatsapp", () => {
       name: " Asha ",
       notes: "Less spicy",
     });
-    expect(text).toContain("Hi Handi House");
+    expect(text).toContain("Hi Sample Kitchen");
     expect(text).toContain("2 × Mutton Biryani — ₹640");
     expect(text).toContain("*Total: ₹735*");
     expect(text).toContain("Dine in · Table 4");
@@ -40,7 +40,7 @@ describe("whatsapp", () => {
   });
 
   it("leaves out empty details", () => {
-    const text = whatsappOrderText("Handi House", {
+    const text = whatsappOrderText("Sample Kitchen", {
       lines: [{ name: "Tea", qty: 1, unitPrice: 20 }],
       subtotal: 20,
       tax: 1,

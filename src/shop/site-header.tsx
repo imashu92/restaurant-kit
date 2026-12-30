@@ -9,17 +9,17 @@ import { useCart } from "./cart-context";
 export function SiteHeader() {
   const { count, table, setDrawerOpen, ready } = useCart();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
         <Link
           href="/"
-          className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-spice"
+          className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-primary"
         >
           {RESTAURANT.name}
         </Link>
         <div className="flex items-center gap-2">
           {table && (
-            <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-saffron/20 px-3 py-1.5 text-xs font-semibold text-ink min-[380px]:inline-flex">
+            <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/20 px-3 py-1.5 text-xs font-semibold text-ink min-[380px]:inline-flex">
               <FaChair aria-hidden /> Table {table}
             </span>
           )}
@@ -36,7 +36,7 @@ export function SiteHeader() {
             <span
               // Remounts on every change, which replays the pop.
               key={count}
-              className="grid min-w-5 animate-pop place-items-center rounded-full bg-white px-1 text-xs font-bold text-spice"
+              className="grid min-w-5 animate-pop place-items-center rounded-full bg-white px-1 text-xs font-bold text-primary"
               suppressHydrationWarning
             >
               {ready ? count : 0}

@@ -40,7 +40,7 @@ export default async function QrPage() {
           <h1 className="font-display text-3xl font-semibold">QR codes</h1>
           <p className="mt-1 text-sm text-muted">
             Links point to{" "}
-            <code className="rounded bg-sand px-1.5">
+            <code className="rounded bg-canvas-dark px-1.5">
               {base || "(unknown)"}
             </code>
             . Set <code>NEXT_PUBLIC_SITE_URL</code> to your final domain before
@@ -91,7 +91,7 @@ function Tent({
 }) {
   return (
     <figure className="card break-inside-avoid p-5 text-center print:rounded-none print:shadow-none">
-      <p className="font-display text-lg font-semibold text-spice">
+      <p className="font-display text-lg font-semibold text-primary">
         {RESTAURANT.name}
       </p>
       <div

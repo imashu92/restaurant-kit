@@ -33,7 +33,7 @@ export function LoginForm({ next }: { next: string }) {
       <div
         role="radiogroup"
         aria-label="Sign in as"
-        className="grid grid-cols-2 gap-2 rounded-full bg-sand p-1"
+        className="grid grid-cols-2 gap-2 rounded-full bg-canvas-dark p-1"
       >
         {(["owner", "admin"] as const).map((r) => (
           <button
@@ -43,7 +43,7 @@ export function LoginForm({ next }: { next: string }) {
             aria-checked={role === r}
             onClick={() => setRole(r)}
             className={`min-h-10 rounded-full text-sm font-semibold capitalize transition ${
-              role === r ? "bg-white text-spice shadow-sm" : "text-ink/80"
+              role === r ? "bg-white text-primary shadow-sm" : "text-ink/80"
             }`}
           >
             {r === "owner" ? "Owner" : "Tech admin"}
@@ -63,7 +63,7 @@ export function LoginForm({ next }: { next: string }) {
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm font-medium text-spice-dark">
+        <p role="alert" className="text-sm font-medium text-primary-dark">
           {error}
         </p>
       )}

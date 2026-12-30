@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// ---------------------------------------------------------------------------
+// Security rules shared by every site built on this kit.
+//
+// All WRITES happen on our server (Firebase Admin SDK bypasses these rules), so
+// clients can never create or change an order, price or menu item.
+// Clients only READ:
+//   - a customer (anonymous sign-in) can read ONE order if they know its
+//     unguessable id, but can never list/search orders;
+//   - staff (custom token with role owner/admin, minted after passcode login)
+//     can list all orders and read the private docs (phone numbers, addresses, push tokens).
+// Phone numbers, addresses and push tokens live in orderPrivate, which customers cannot read.
+// ---------------------------------------------------------------------------
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isStaff() {
+      return signedIn() && request.auth.token.get('role', '') in ['owner', 'admin'];
+    }
+
+    match /orders/{orderId} {
+      allow get: if signedIn();
+      allow list: if isStaff();
+      allow write: if false;
+    }
+
+    match /orderPrivate/{orderId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // Everything else (menu, counters, staff push tokens, ...) is server-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

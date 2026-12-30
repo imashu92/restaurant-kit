@@ -20,7 +20,7 @@ export default async function LoginPage({
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
       <div className="text-center">
-        <p className="font-display text-3xl font-semibold text-spice">
+        <p className="font-display text-3xl font-semibold text-primary">
           {RESTAURANT.name}
         </p>
         <p className="text-sm text-muted">Staff area</p>

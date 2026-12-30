@@ -8,7 +8,7 @@
  * Uses Web Crypto only, so it runs in both the proxy and route handlers.
  */
 export type Role = "customer" | "owner" | "admin";
-export const SESSION_COOKIE = "hh_session";
+export const SESSION_COOKIE = "staff_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 12;
 
 const RANK: Record<Role, number> = { customer: 0, owner: 1, admin: 2 };

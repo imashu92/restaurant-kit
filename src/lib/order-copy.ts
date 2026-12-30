@@ -1,3 +1,4 @@
+import { BRAND } from "@brand/config";
 import type { Order, OrderStatus, OrderType } from "./orders";
 import { formatWhen } from "./schedule";
 
@@ -6,6 +7,7 @@ export const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   dine_in: "Dine in",
   takeaway: "Takeaway",
   delivery: "Delivery",
+  ...BRAND.orderTypeLabels,
 };
 
 type Placed = Pick<Order, "type" | "table" | "scheduledFor">;
@@ -19,7 +21,9 @@ export function orderPlace(o: Placed): string {
 
 /** For the customer: like orderPlace, but dine-in says so. */
 export const orderSummary = (o: Placed) =>
-  o.type === "dine_in" ? `Dine in · Table ${o.table}` : orderPlace(o);
+  o.type === "dine_in"
+    ? `${ORDER_TYPE_LABEL.dine_in} · Table ${o.table}`
+    : orderPlace(o);
 
 const DELIVERY_STATUS: Partial<Record<OrderStatus, string>> = {
   ready: "Out for delivery",

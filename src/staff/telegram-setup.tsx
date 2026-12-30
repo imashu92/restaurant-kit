@@ -36,7 +36,7 @@ export function TelegramSetup() {
         </button>
       </div>
       {r?.error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-spice-dark">
+        <p role="alert" className="mt-3 text-sm font-medium text-primary-dark">
           {r.error}
         </p>
       )}
@@ -61,10 +61,12 @@ export function TelegramSetup() {
               <ul className="space-y-1">
                 {r.chats.map((c) => (
                   <li key={c.id} className="flex items-center gap-2">
-                    <code className="rounded bg-sand px-2 py-0.5">{c.id}</code>{" "}
+                    <code className="rounded bg-canvas-dark px-2 py-0.5">
+                      {c.id}
+                    </code>{" "}
                     {c.name}
                     {r.configuredChatId === c.id && (
-                      <span className="font-semibold text-leaf">
+                      <span className="font-semibold text-success">
                         ← currently configured
                       </span>
                     )}

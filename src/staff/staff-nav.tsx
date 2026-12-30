@@ -34,10 +34,10 @@ export function StaffNav({
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <span className="font-display text-lg font-semibold text-spice">
+        <span className="font-display text-lg font-semibold text-primary">
           {name}
         </span>
-        <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cream">
+        <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-canvas">
           {role === "admin" ? "Tech admin" : "Owner"}
         </span>
         <nav aria-label="Staff" className="flex flex-1 gap-1 overflow-x-auto">
@@ -49,8 +49,8 @@ export function StaffNav({
                 aria-current={path === l.href ? "page" : undefined}
                 className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold ${
                   path === l.href
-                    ? "bg-spice/10 text-spice"
-                    : "text-ink/70 hover:bg-sand"
+                    ? "bg-primary/10 text-primary"
+                    : "text-ink/70 hover:bg-canvas-dark"
                 }`}
               >
                 {l.label}

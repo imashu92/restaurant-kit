@@ -5,10 +5,10 @@ describe("resolveSiteUrl", () => {
   it("prefers NEXT_PUBLIC_SITE_URL and drops a trailing slash", () => {
     expect(
       resolveSiteUrl({
-        NEXT_PUBLIC_SITE_URL: "https://handihouse.in/",
+        NEXT_PUBLIC_SITE_URL: "https://corner-kitchen.example/",
         VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app",
       }),
-    ).toBe("https://handihouse.in");
+    ).toBe("https://corner-kitchen.example");
   });
   it("falls back to Vercel's production domain", () => {
     expect(
@@ -18,9 +18,9 @@ describe("resolveSiteUrl", () => {
     ).toBe("https://my-restaurant.vercel.app");
   });
   it("adds https:// to a bare domain", () => {
-    expect(resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "handihouse.in/" })).toBe(
-      "https://handihouse.in",
-    );
+    expect(
+      resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "corner-kitchen.example/" }),
+    ).toBe("https://corner-kitchen.example");
     expect(
       resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }),
     ).toBe("http://localhost:3000");

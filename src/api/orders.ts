@@ -13,7 +13,7 @@ import { loadMenu } from "../lib/menu";
 import { getStore } from "../lib/store";
 import { toPublicOrder } from "../lib/public-order";
 import {
-  countBuckets,
+  countPacks,
   isBulk,
   parseLocalTime,
   scheduleProblem,
@@ -44,14 +44,14 @@ export async function POST(req: Request) {
   try {
     const menu = await loadMenu(store);
     const built = buildOrderLines(input.items, menu.byId, menu.soldOut);
-    const buckets = countBuckets(
+    const packs = countPacks(
       built.lines.map((l) => ({ item: menu.byId.get(l.itemId), qty: l.qty })),
     );
     const when = BRAND.bulk && input.when ? parseLocalTime(input.when) : null;
     const problem =
       BRAND.bulk && input.when && !when
         ? "Please pick a valid date and time."
-        : scheduleProblem(when, buckets, BRAND.bulk, RESTAURANT_HOURS);
+        : scheduleProblem(when, packs, BRAND.bulk, RESTAURANT_HOURS);
     if (problem) throw new OrderError(problem, "when");
     const now = new Date().toISOString();
     const order: Order = {
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         address: input.type === "delivery" ? input.address : undefined,
       },
       scheduledFor: when?.toISOString(),
-      bulk: isBulk(buckets, BRAND.bulk) || undefined,
+      bulk: isBulk(packs, BRAND.bulk) || undefined,
       notes: input.notes || undefined,
       ...built,
       payment: {

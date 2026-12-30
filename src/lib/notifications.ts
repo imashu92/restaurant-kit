@@ -1,4 +1,4 @@
-import { formatINR } from "./money";
+import { formatMoney } from "./money";
 import type { HistoryEntry, HistoryKind } from "./orders";
 import { deliveryStatus, orderPlace } from "./order-copy";
 import type { PublicOrder } from "./public-order";
@@ -45,7 +45,7 @@ export function staffCopy(
     case "placed":
       return {
         title: `New ${o.bulk ? "bulk " : ""}order ${n}`,
-        detail: `${orderPlace(o)} · ${formatINR(o.total)} · ${o.customer.name}`,
+        detail: `${orderPlace(o)} · ${formatMoney(o.total)} · ${o.customer.name}`,
       };
     case "accepted":
       return { title: `Order ${n} accepted`, detail: orderPlace(o) };
@@ -61,7 +61,10 @@ export function staffCopy(
     case "cancelled":
       return { title: `Order ${n} cancelled`, detail: orderPlace(o) };
     case "paid":
-      return { title: `Payment received for ${n}`, detail: formatINR(o.total) };
+      return {
+        title: `Payment received for ${n}`,
+        detail: formatMoney(o.total),
+      };
   }
 }
 
@@ -112,7 +115,7 @@ export function customerCopy(
     case "paid":
       return {
         title: "Payment received",
-        detail: `Thank you — ${formatINR(o.total)} paid for order ${n}.`,
+        detail: `Thank you — ${formatMoney(o.total)} paid for order ${n}.`,
       };
   }
 }

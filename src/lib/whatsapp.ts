@@ -1,4 +1,5 @@
-import { formatINR } from "./money";
+import { BRAND } from "@brand/config";
+import { formatMoney } from "./money";
 import { ORDER_TYPE_LABEL } from "./order-copy";
 import type { OrderType } from "./orders";
 import { formatWhen } from "./schedule";
@@ -36,16 +37,20 @@ export function whatsappOrderText(
 ): string {
   const out = [`Hi ${restaurant}, I'd like to order:`, ""];
   for (const l of o.lines)
-    out.push(`• ${l.qty} × ${l.name} — ${formatINR(l.unitPrice * l.qty)}`);
+    out.push(`• ${l.qty} × ${l.name} — ${formatMoney(l.unitPrice * l.qty)}`);
   out.push(
     "",
-    `Subtotal: ${formatINR(o.subtotal)}`,
-    `GST: ${formatINR(o.tax)}`,
-    `*Total: ${formatINR(o.total)}*`,
+    `Subtotal: ${formatMoney(o.subtotal)}`,
+    `${BRAND.region.tax.name}: ${formatMoney(o.tax)}`,
+    `*Total: ${formatMoney(o.total)}*`,
   );
   const details: string[] = [];
   if (o.type === "dine_in")
-    details.push(o.table ? `Dine in · Table ${o.table}` : "Dine in");
+    details.push(
+      o.table
+        ? `${ORDER_TYPE_LABEL.dine_in} · Table ${o.table}`
+        : ORDER_TYPE_LABEL.dine_in,
+    );
   else if (o.type) details.push(ORDER_TYPE_LABEL[o.type]);
   if (o.scheduledFor) details.push(`For: ${formatWhen(o.scheduledFor)}`);
   if (o.name?.trim()) details.push(`Name: ${o.name.trim()}`);

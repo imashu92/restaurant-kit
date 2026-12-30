@@ -12,5 +12,7 @@ export default defineConfig([
     "build/**",
     "**/next-env.d.ts",
     "coverage/**",
+    "storybook-static/**",
+    "example/**",
   ]),
 ]);

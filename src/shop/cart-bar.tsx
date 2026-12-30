@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { FaChevronRight, FaWhatsapp } from "react-icons/fa6";
 import { RESTAURANT } from "@brand/config";
-import { formatINR } from "../lib/money";
+import { formatMoney, menuTotal } from "../lib/money";
 import { whatsappLink, whatsappOrderText } from "../lib/whatsapp";
 import { useCart } from "./cart-context";
 import { useCartWhatsappOrder } from "./whatsapp-order";
@@ -29,7 +29,7 @@ export function CartBar({ paths = ["/"] }: { paths?: string[] }) {
               className="block animate-tick text-sm font-medium tabular-nums leading-tight"
             >
               {count} {count === 1 ? "item" : "items"} ·{" "}
-              {formatINR(totals.subtotal)}
+              {formatMoney(menuTotal(totals))}
             </span>
           </span>
           <FaChevronRight size={14} aria-hidden />

@@ -1,3 +1,4 @@
+import { INDIA } from "./region";
 import { describe, expect, it } from "vitest";
 import { MENU, MENU_BY_ID } from "@brand/menu";
 import { applyOverrides, MenuOverrideSchema } from "./menu";
@@ -160,7 +161,11 @@ describe("ways to order", () => {
     phone: "9876543210",
     items: [{ itemId: "chicken-mini", qty: 1 }],
   };
-  const dineInOnly = createOrderSchema({ orderTypes: ["dine_in"], maxQty: 20 });
+  const dineInOnly = createOrderSchema({
+    region: INDIA,
+    orderTypes: ["dine_in"],
+    maxQty: 20,
+  });
 
   it("needs an address for delivery", () => {
     const bad = CreateOrderSchema.safeParse({ ...order, type: "delivery" });
@@ -169,7 +174,7 @@ describe("ways to order", () => {
       CreateOrderSchema.safeParse({
         ...order,
         type: "delivery",
-        address: "12 Lanka Road, Varanasi",
+        address: "12 Lanka Road, Sampletown",
       }).success,
     ).toBe(true);
   });
@@ -178,13 +183,17 @@ describe("ways to order", () => {
       dineInOnly.safeParse({
         ...order,
         type: "delivery",
-        address: "12 Lanka Road, Varanasi",
+        address: "12 Lanka Road, Sampletown",
       }).success,
     ).toBe(false);
   });
   it("uses the brand's quantity limit", () => {
     const items = [{ itemId: "chicken-mini", qty: 50 }];
-    const big = createOrderSchema({ orderTypes: ["takeaway"], maxQty: 100 });
+    const big = createOrderSchema({
+      region: INDIA,
+      orderTypes: ["takeaway"],
+      maxQty: 100,
+    });
     expect(big.safeParse({ ...order, type: "takeaway", items }).success).toBe(
       true,
     );

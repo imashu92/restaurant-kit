@@ -3,6 +3,7 @@ import type { BrandSettings } from "./brand";
 import type { MenuItem } from "./menu-types";
 import { BRAND, TAX_RATE } from "@brand/config";
 import { computeTotals } from "./money";
+import { parsePhone, type Region } from "./region";
 
 export const ORDER_STATUSES = [
   "placed",
@@ -43,7 +44,7 @@ export interface Order {
   customer: { name: string; phone: string; address?: string };
   /** When the customer wants it, if they chose a time. */
   scheduledFor?: string;
-  /** Enough buckets to need advance notice (BRAND.bulk). */
+  /** Enough packs to need advance notice (BRAND.bulk). */
   bulk?: boolean;
   notes?: string;
   lines: OrderLine[];
@@ -76,19 +77,19 @@ export const canTransition = (from: OrderStatus, to: OrderStatus) =>
 export const isOpenStatus = (s: OrderStatus) =>
   s !== "completed" && s !== "cancelled";
 
-const phone = z
-  .string()
-  .trim()
-  .transform((v) =>
-    v.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, ""),
-  )
-  .refine(
-    (v) => /^[6-9]\d{9}$/.test(v),
-    "Enter a valid 10-digit mobile number",
-  );
+const phoneSchema = ({ phone }: Region) =>
+  z
+    .string()
+    .trim()
+    .transform((input, ctx) => {
+      const number = parsePhone(input, phone);
+      if (number) return number;
+      ctx.addIssue({ code: "custom", message: phone.error });
+      return z.NEVER;
+    });
 
 export const createOrderSchema = (
-  brand: Pick<BrandSettings, "orderTypes" | "maxQty">,
+  brand: Pick<BrandSettings, "orderTypes" | "maxQty" | "region">,
 ) =>
   z
     .object({
@@ -99,7 +100,7 @@ export const createOrderSchema = (
           "This way of ordering isn't available",
         ),
       address: z.string().trim().max(300).optional(),
-      /** Date-time field value, Indian time. Checked against the bulk rules once the menu is loaded. */
+      /** Date-time field value on the restaurant's clock. Checked against the bulk rules once the menu is loaded. */
       when: z.string().max(16).optional(),
       table: z
         .string()
@@ -108,7 +109,7 @@ export const createOrderSchema = (
         .optional()
         .or(z.literal("").transform(() => undefined)),
       name: z.string().trim().min(2, "Enter your name").max(60),
-      phone,
+      phone: phoneSchema(brand.region),
       notes: z.string().trim().max(200).optional(),
       items: z
         .array(

@@ -7,8 +7,9 @@ import { FaBell, FaBellSlash, FaLocationDot, FaPhone } from "react-icons/fa6";
 import { PushButton } from "../live/push-button";
 import { useStaffLive } from "../live/staff-live";
 import { VegMark } from "../ui/veg-mark";
-import { formatINR } from "../lib/money";
+import { formatMoney } from "../lib/money";
 import { deliveryStatus, orderPlace } from "../lib/order-copy";
+import { phoneHref } from "../lib/region";
 import { isOpenStatus, type Order, type OrderStatus } from "../lib/orders";
 
 const TABS = [
@@ -131,7 +132,7 @@ export function OrdersBoard({
         if ("Notification" in window && Notification.permission === "granted") {
           const o = fresh[0];
           new Notification(`New order #${o.number}`, {
-            body: `${orderPlace(o)} · ${formatINR(o.total)}`,
+            body: `${orderPlace(o)} · ${formatMoney(o.total)}`,
             tag: o.id,
           });
         }
@@ -220,7 +221,7 @@ export function OrdersBoard({
         <h1 className="font-display text-3xl font-semibold">Orders</h1>
         <div className="flex items-center gap-3">
           <span
-            className={`text-xs font-semibold ${online ? "text-leaf" : "text-spice"}`}
+            className={`text-xs font-semibold ${online ? "text-success" : "text-primary"}`}
           >
             ●{" "}
             {live.realtime && !liveOk && !polling
@@ -240,7 +241,7 @@ export function OrdersBoard({
         </div>
       </div>
       {pushAvailable && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-sand p-3 text-sm">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-canvas-dark p-3 text-sm">
           <span className="flex-1">
             Get a phone notification for every new order, even when this page is
             closed.
@@ -252,7 +253,7 @@ export function OrdersBoard({
         </div>
       )}
       {!alerts && (
-        <p className="mb-4 rounded-xl bg-saffron/20 p-3 text-sm">
+        <p className="mb-4 rounded-xl bg-accent/20 p-3 text-sm">
           Tap <strong>Turn on sound alerts</strong> and keep this page open to
           hear a chime for every new order.
         </p>
@@ -260,7 +261,7 @@ export function OrdersBoard({
       {actionError && (
         <p
           role="alert"
-          className="mb-4 rounded-lg bg-spice/10 p-3 text-sm font-medium text-spice-dark"
+          className="mb-4 rounded-lg bg-primary/10 p-3 text-sm font-medium text-primary-dark"
         >
           {actionError}
         </p>
@@ -275,16 +276,16 @@ export function OrdersBoard({
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`btn shrink-0 ${tab === t.id ? "bg-ink text-cream" : "bg-white text-ink/70 ring-1 ring-line"}`}
+              className={`btn shrink-0 ${tab === t.id ? "bg-ink text-canvas" : "bg-white text-ink/70 ring-1 ring-line"}`}
             >
               {t.label}
               <span
                 className={`rounded-full px-2 text-xs ${
                   t.id === "new" && n > 0
-                    ? "bg-spice text-white"
+                    ? "bg-primary text-white"
                     : tab === t.id
                       ? "bg-white/20"
-                      : "bg-sand"
+                      : "bg-canvas-dark"
                 }`}
               >
                 {n}
@@ -306,7 +307,7 @@ export function OrdersBoard({
             return (
               <li
                 key={o.id}
-                className={`card flex flex-col p-4 ${o.status === "placed" ? "ring-2 ring-spice" : ""}`}
+                className={`card flex flex-col p-4 ${o.status === "placed" ? "ring-2 ring-primary" : ""}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -315,13 +316,13 @@ export function OrdersBoard({
                     </p>
                     <p className="text-sm font-semibold">{orderPlace(o)}</p>
                     {o.bulk && (
-                      <span className="mt-1 inline-block rounded-full bg-saffron/25 px-2 py-0.5 text-[11px] font-bold uppercase text-saffron-ink">
+                      <span className="mt-1 inline-block rounded-full bg-accent/25 px-2 py-0.5 text-[11px] font-bold uppercase text-accent-ink">
                         Bulk order
                       </span>
                     )}
                   </div>
                   <div className="text-right">
-                    <span className="rounded-full bg-sand px-2.5 py-1 text-xs font-bold uppercase">
+                    <span className="rounded-full bg-canvas-dark px-2.5 py-1 text-xs font-bold uppercase">
                       {deliveryStatus(o.type, o.status) ??
                         STATUS_LABEL[o.status]}
                     </span>
@@ -345,7 +346,7 @@ export function OrdersBoard({
                   ))}
                 </ul>
                 {o.notes && (
-                  <p className="mb-3 rounded-lg bg-saffron/20 p-2.5 text-sm">
+                  <p className="mb-3 rounded-lg bg-accent/20 p-2.5 text-sm">
                     📝 {o.notes}
                   </p>
                 )}
@@ -366,14 +367,14 @@ export function OrdersBoard({
                 )}
                 <div className="mb-3 flex items-center justify-between text-sm">
                   <a
-                    href={`tel:${o.customer.phone}`}
+                    href={phoneHref(o.customer.phone, BRAND.region)}
                     className="inline-flex items-center gap-1.5 hover:underline"
                   >
                     <FaPhone size={12} aria-hidden /> {o.customer.name} ·{" "}
                     {o.customer.phone}
                   </a>
                   <span className="font-bold tabular-nums">
-                    {formatINR(o.total)}
+                    {formatMoney(o.total)}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -396,7 +397,9 @@ export function OrdersBoard({
                       Mark paid
                     </button>
                   ) : o.payment.status === "paid" ? (
-                    <span className="btn bg-leaf/10 text-leaf">Paid ✓</span>
+                    <span className="btn bg-success/10 text-success">
+                      Paid ✓
+                    </span>
                   ) : null}
                   {open && (
                     <button
@@ -405,7 +408,7 @@ export function OrdersBoard({
                         confirm(`Cancel order #${o.number}?`) &&
                         update(o.id, { status: "cancelled" })
                       }
-                      className="btn-ghost text-spice"
+                      className="btn-ghost text-primary"
                     >
                       Cancel
                     </button>

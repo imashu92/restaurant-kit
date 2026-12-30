@@ -1,12 +1,15 @@
 import { z } from "zod";
+import { BRAND } from "@brand/config";
 import { MENU } from "@brand/menu";
 import type { MenuItem } from "./menu-types";
 import type { Store } from "./store/types";
 
 /**
- * The effective menu = defaults in src/data/menu.ts + owner edits stored in the database.
+ * The effective menu = defaults in the app's `@brand/menu` + owner edits stored in the database.
  * Owners can change name, description and price; structure (category, veg, photo) stays in code.
  */
+export const MAX_PRICE = 10_000 * 10 ** BRAND.region.priceDecimals;
+
 export const MenuOverrideSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(60).optional(),
   description: z
@@ -15,12 +18,7 @@ export const MenuOverrideSchema = z.object({
     .min(5, "Description is too short")
     .max(200)
     .optional(),
-  price: z
-    .number()
-    .int("Price must be a whole number of rupees")
-    .min(1)
-    .max(10000)
-    .optional(),
+  price: z.number().int("Enter a valid price").min(1).max(MAX_PRICE).optional(),
 });
 export type MenuOverride = z.infer<typeof MenuOverrideSchema>;
 export type MenuOverrides = Record<string, MenuOverride>;

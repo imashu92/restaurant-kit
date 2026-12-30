@@ -17,4 +17,14 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run preview:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run storybook:build
+      - run: npm run test:stories
+  example:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run example -- typecheck build

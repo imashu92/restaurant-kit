@@ -8,7 +8,7 @@ import type { MenuItem } from "../lib/menu-types";
 import { DishImage } from "../ui/dish-art";
 import { Spice } from "../ui/spice";
 import { VegMark } from "../ui/veg-mark";
-import { formatINR } from "../lib/money";
+import { formatMoney } from "../lib/money";
 import { flyToCart } from "../lib/fly-to-cart";
 import { useCart } from "./cart-context";
 import { Stepper } from "./cart-drawer";
@@ -26,14 +26,12 @@ function MenuCard({
   const photoRef = useRef<HTMLDivElement>(null);
   const qty = ready ? qtyOf(item.id) : 0;
   return (
-    <li
-      className={`card reveal group flex gap-4 rounded-3xl p-4 ${soldOut ? "opacity-60" : ""}`}
-    >
+    <li className={`card reveal group flex gap-4 rounded-3xl p-4`}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <VegMark veg={item.veg} />
           {item.tag && (
-            <span className="rounded-full bg-saffron/25 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-saffron-ink">
+            <span className="rounded-full bg-accent/25 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent-ink">
               {item.tag}
             </span>
           )}
@@ -48,20 +46,22 @@ function MenuCard({
           {item.description}
         </p>
         <p className="mt-2 text-lg font-bold tabular-nums">
-          {formatINR(item.price)}
+          {formatMoney(item.price)}
         </p>
       </div>
       <div className="flex w-32 shrink-0 flex-col items-center gap-2 sm:w-36">
         <div
           ref={photoRef}
-          className="relative aspect-square w-full overflow-hidden rounded-2xl bg-sand"
+          className="relative aspect-square w-full overflow-hidden rounded-2xl bg-canvas-dark"
         >
-          <div className="size-full transition-transform duration-500 ease-out-soft group-hover:scale-107">
+          <div
+            className={`size-full transition-transform duration-500 ease-out-soft group-hover:scale-107 ${soldOut ? "opacity-50 grayscale" : ""}`}
+          >
             <DishImage item={item} sizes="144px" priority={priority} />
           </div>
         </div>
         {soldOut ? (
-          <span className="btn bg-sand text-muted">Sold out</span>
+          <span className="btn bg-canvas-dark text-muted">Sold out</span>
         ) : qty > 0 ? (
           <Stepper
             qty={qty}
@@ -168,7 +168,7 @@ export function MenuBrowser({
       <h2 id="menu-heading" className="sr-only">
         Menu
       </h2>
-      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-3 backdrop-blur">
+      <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-canvas/95 px-4 pb-3 pt-3 backdrop-blur">
         <div className="flex gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Search the menu</span>
@@ -189,7 +189,7 @@ export function MenuBrowser({
             role="switch"
             aria-checked={vegOnly}
             onClick={() => setVegOnly((v) => !v)}
-            className={`btn shrink-0 border ${vegOnly ? "border-leaf bg-leaf/10 text-leaf" : "border-line bg-white text-ink/70"}`}
+            className={`btn shrink-0 border ${vegOnly ? "border-success bg-success/10 text-success" : "border-line bg-white text-ink/70"}`}
           >
             <VegMark veg /> Veg
           </button>
@@ -212,8 +212,8 @@ export function MenuBrowser({
               className={`relative shrink-0 rounded-full px-4 py-3 text-sm font-semibold transition-colors duration-300 ${
                 active === s.id
                   ? // The pill draws the background once it has been placed.
-                    "bg-ink text-cream group-data-pill/nav:bg-transparent"
-                  : "text-ink/75 hover:bg-sand"
+                    "bg-ink text-canvas group-data-pill/nav:bg-transparent"
+                  : "text-ink/75 hover:bg-canvas-dark"
               }`}
             >
               {s.name}
