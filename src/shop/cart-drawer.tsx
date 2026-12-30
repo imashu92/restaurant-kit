@@ -8,7 +8,7 @@ import { formatINR } from "../lib/money";
 import { Handi } from "../ui/handi";
 import { VegMark } from "../ui/veg-mark";
 import { useCart } from "./cart-context";
-import { WhatsAppOrderButton } from "./whatsapp-order";
+import { useCartWhatsappOrder, WhatsAppOrderButton } from "./whatsapp-order";
 
 export function Stepper({
   qty,
@@ -51,8 +51,8 @@ export function Stepper({
 }
 
 export function CartDrawer() {
-  const { drawerOpen, setDrawerOpen, lines, totals, table, setQty, clear } =
-    useCart();
+  const { drawerOpen, setDrawerOpen, lines, totals, setQty, clear } = useCart();
+  const whatsappOrder = useCartWhatsappOrder();
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -145,18 +145,7 @@ export function CartDrawer() {
               >
                 Continue to checkout
               </button>
-              <WhatsAppOrderButton
-                order={{
-                  lines: lines.map(({ item, qty }) => ({
-                    name: item.name,
-                    qty,
-                    unitPrice: item.price,
-                  })),
-                  ...totals,
-                  table,
-                  type: table ? "dine_in" : undefined,
-                }}
-              />
+              {whatsappOrder && <WhatsAppOrderButton order={whatsappOrder} />}
               <button
                 type="button"
                 onClick={clear}

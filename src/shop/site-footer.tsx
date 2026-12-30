@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { FaClock, FaLocationDot, FaPhone, FaWhatsapp } from "react-icons/fa6";
+import { FaClock, FaLocationDot, FaPhone } from "react-icons/fa6";
 import { BRAND, RESTAURANT } from "@brand/config";
-import { whatsappLink } from "../lib/whatsapp";
+import { WhatsAppChatLink } from "./whatsapp-order";
 
 export function SiteFooter() {
   return (
@@ -23,14 +23,7 @@ export function SiteFooter() {
             >
               {RESTAURANT.phone}
             </a>
-            <a
-              href={whatsappLink(RESTAURANT.phone)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-1 inline-flex items-center gap-1 underline-offset-2 hover:underline"
-            >
-              <FaWhatsapp className="text-[#25D366]" aria-hidden /> WhatsApp
-            </a>
+            <WhatsAppChatLink className="ml-1 inline-flex items-center gap-1 underline-offset-2 hover:underline" />
           </li>
           <li className="flex gap-2">
             <FaLocationDot className="mt-1 shrink-0 text-saffron" aria-hidden />{" "}

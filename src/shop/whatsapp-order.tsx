@@ -7,6 +7,42 @@ import {
   whatsappOrderText,
   type WhatsappOrder,
 } from "../lib/whatsapp";
+import { useCart } from "./cart-context";
+
+/** The current cart as a WhatsApp order, or null while it is empty or still loading. */
+export function useCartWhatsappOrder(): WhatsappOrder | null {
+  const { ready, lines, totals, table } = useCart();
+  if (!ready || lines.length === 0) return null;
+  return {
+    lines: lines.map(({ item, qty }) => ({
+      name: item.name,
+      qty,
+      unitPrice: item.price,
+    })),
+    ...totals,
+    table,
+    type: table ? "dine_in" : undefined,
+  };
+}
+
+/** Footer link: carries the cart when there is one, otherwise opens an empty chat for questions. */
+export function WhatsAppChatLink({ className }: { className?: string }) {
+  const order = useCartWhatsappOrder();
+  return (
+    <a
+      href={whatsappLink(
+        RESTAURANT.phone,
+        order ? whatsappOrderText(RESTAURANT.name, order) : undefined,
+      )}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      <FaWhatsapp className="text-[#25D366]" aria-hidden />{" "}
+      {order ? "Order on WhatsApp" : "WhatsApp"}
+    </a>
+  );
+}
 
 /**
  * Opens the customer's WhatsApp with the cart written out as a message to the restaurant.
