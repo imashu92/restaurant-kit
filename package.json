@@ -1,6 +1,6 @@
 {
   "name": "restaurant-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Online ordering for restaurants: React components, staff screens and ordering rules for Next.js",
   "engines": {
@@ -24,7 +24,11 @@
     "./staff/*": "./src/staff/*.tsx",
     "./live/*": "./src/live/*.tsx",
     "./notifications/*": "./src/notifications/*.tsx",
-    "./pages/*": "./src/pages/*.tsx"
+    "./pages/*": "./src/pages/*.tsx",
+    "./testing/*": {
+      "types": "./src/testing/*.d.mts",
+      "default": "./src/testing/*.mjs"
+    }
   },
   "scripts": {
     "storybook": "storybook dev -p 6006 --no-open",

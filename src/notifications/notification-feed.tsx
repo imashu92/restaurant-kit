@@ -75,7 +75,7 @@ export function NotificationFeed({
                 role="tab"
                 aria-selected={filter === id}
                 onClick={() => setFilter(id)}
-                className={`btn !min-h-10 ${filter === id ? "bg-ink text-canvas" : "bg-white text-ink/70 ring-1 ring-line"}`}
+                className={`btn ${filter === id ? "bg-ink text-canvas" : "bg-white text-ink/70 ring-1 ring-line"}`}
               >
                 {label}
               </button>
@@ -87,7 +87,7 @@ export function NotificationFeed({
         <button
           onClick={markAllRead}
           disabled={unread === 0}
-          className="btn-outline !min-h-10"
+          className="btn-outline"
         >
           <FaCheck aria-hidden /> Mark all as read
         </button>

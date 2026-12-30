@@ -26,7 +26,7 @@ export default async function LoginPage({
         <p className="text-sm text-muted">Staff area</p>
       </div>
       <LoginForm next={safeNext} />
-      <Link href="/" className="text-center text-sm text-muted hover:underline">
+      <Link href="/" className="tap self-center text-sm text-muted">
         ← Back to the customer site
       </Link>
     </main>

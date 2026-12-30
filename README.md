@@ -105,6 +105,22 @@ A theme is ten colours and a heading font. Put this in your `globals.css` in pla
 Set `--font-body` to change the text font. Keep text readable: `primary` carries white text, and `muted` sits on `canvas`.
 Icons come from [react-icons](https://react-icons.github.io/react-icons/).
 
+## Try it on your phone
+
+Run `npm run dev`, then open the "Network" address it prints on a phone on the same Wi-Fi. If the page opens but buttons do
+nothing, `allowedDevOrigins` is missing from `next.config.ts`: copy it from the example. Phone notifications need `https`, so
+test those on a deployed preview.
+
+To keep your own pages phone-friendly, check them in Playwright:
+
+```ts
+import { mobileAudit } from "restaurant-kit/testing/mobile-audit";
+
+expect(await page.evaluate(mobileAudit)).toEqual([]);
+```
+
+It reports pages wider than the screen, buttons under 44px, cut-off text, and fields that make iPhones zoom in.
+
 ## Going live
 
 Any host that runs Next.js works; it is developed on [Vercel](https://vercel.com). Set these as environment variables, never in

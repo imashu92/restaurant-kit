@@ -4,6 +4,7 @@ import { NotificationFeed } from "../src/notifications/notification-feed";
 import { LoginForm } from "../src/staff/login-form";
 import { MenuManager } from "../src/staff/menu-manager";
 import { OrdersBoard } from "../src/staff/orders-board";
+import { StaffNav } from "../src/staff/staff-nav";
 import { MENU } from "../example/src/brand/menu";
 import { ORDERS } from "./fake-server";
 
@@ -46,6 +47,12 @@ export const Notifications: Story = {
       />
     </main>
   ),
+};
+
+/** What a tech admin sees; an owner sees only Orders and Menu. */
+export const Navigation: Story = {
+  parameters: { nextjs: { navigation: { pathname: "/owner" } } },
+  render: () => <StaffNav role="admin" name="Corner Kitchen" />,
 };
 
 export const SignIn: Story = {

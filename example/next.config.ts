@@ -1,6 +1,12 @@
+import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // `npm run dev` only: lets a phone on the same Wi-Fi use this computer's address. Without it the page opens but
+  // no button works, because Next.js blocks its scripts for other devices.
+  allowedDevOrigins: Object.values(networkInterfaces())
+    .flat()
+    .flatMap((i) => (i?.family === "IPv4" && !i.internal ? [i.address] : [])),
   poweredByHeader: false,
   serverExternalPackages: ["firebase-admin"],
   reactStrictMode: true,

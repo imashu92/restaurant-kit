@@ -42,7 +42,7 @@ export function LoginForm({ next }: { next: string }) {
             role="radio"
             aria-checked={role === r}
             onClick={() => setRole(r)}
-            className={`min-h-10 rounded-full text-sm font-semibold capitalize transition ${
+            className={`min-h-11 rounded-full text-sm font-semibold capitalize transition ${
               role === r ? "bg-white text-primary shadow-sm" : "text-ink/80"
             }`}
           >

@@ -306,17 +306,19 @@ export function CheckoutForm() {
           {lines.map(({ item, qty }) => (
             <li
               key={item.id}
-              className="flex items-center gap-2 py-2.5 text-sm"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-3 text-sm"
             >
               <VegMark veg={item.veg} />
-              <span className="line-clamp-2 min-w-0 flex-1">{item.name}</span>
-              <Stepper
-                qty={qty}
-                onChange={(q) => setQty(item.id, q)}
-                label={item.name}
-              />
-              <span className="w-14 text-right tabular-nums">
+              <span className="font-medium">{item.name}</span>
+              <span className="font-semibold tabular-nums">
                 {formatMoney(item.price * qty)}
+              </span>
+              <span className="col-start-2">
+                <Stepper
+                  qty={qty}
+                  onChange={(q) => setQty(item.id, q)}
+                  label={item.name}
+                />
               </span>
             </li>
           ))}

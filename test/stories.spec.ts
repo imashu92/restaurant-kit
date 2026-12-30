@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { mobileAudit } from "../src/testing/mobile-audit.mjs";
 
 const INDEX = "storybook-static/index.json";
 if (!existsSync(INDEX)) throw new Error("Run npm run storybook:build first.");
@@ -45,12 +46,12 @@ for (const [theme, primary] of Object.entries(PRIMARY))
           .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
           .map((v) => `${v.id}: ${v.nodes[0]?.html}`),
       ).toEqual([]);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - innerWidth,
-        ),
-        "wider than the phone",
-      ).toBeLessThanOrEqual(0);
+      // Common Android widths; 320 is also what a 640px screen looks like at 200% zoom.
+      for (const width of [320, 360, 412]) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.waitForTimeout(100);
+        expect(await page.evaluate(mobileAudit), `${width}px wide`).toEqual([]);
+      }
     });
 
 test("a demo order can be moved along by staff", async ({ page }) => {

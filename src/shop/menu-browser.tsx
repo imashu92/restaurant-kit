@@ -42,9 +42,7 @@ function MenuCard({
         <p className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           {item.serves} <Spice level={item.spice} />
         </p>
-        <p className="mt-2 line-clamp-3 text-sm text-ink/75">
-          {item.description}
-        </p>
+        <p className="mt-2 text-sm text-ink/75">{item.description}</p>
         <p className="mt-2 text-lg font-bold tabular-nums">
           {formatMoney(item.price)}
         </p>

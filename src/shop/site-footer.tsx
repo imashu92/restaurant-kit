@@ -7,7 +7,7 @@ export function SiteFooter() {
   return (
     <footer
       id="contact"
-      className="mt-16 border-t border-line bg-ink text-canvas/80"
+      className="mt-12 border-t sm:mt-16 border-line bg-ink text-canvas/80"
     >
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 pb-24 sm:grid-cols-3">
         <div>
@@ -15,15 +15,12 @@ export function SiteFooter() {
           <p className="mt-1 text-sm">{RESTAURANT.tagline}</p>
         </div>
         <ul className="space-y-2 text-sm sm:col-span-2 sm:grid sm:grid-cols-3 sm:gap-4 sm:space-y-0">
-          <li className="flex gap-2">
-            <FaPhone className="mt-1 shrink-0 text-accent" aria-hidden />
-            <a
-              href={`tel:${RESTAURANT.phone}`}
-              className="underline-offset-2 hover:underline"
-            >
+          <li className="flex flex-wrap items-center gap-x-2">
+            <FaPhone className="shrink-0 text-accent" aria-hidden />
+            <a href={`tel:${RESTAURANT.phone}`} className="tap">
               {RESTAURANT.phone}
             </a>
-            <WhatsAppChatLink className="ml-1 inline-flex items-center gap-1 underline-offset-2 hover:underline" />
+            <WhatsAppChatLink className="tap ml-1" />
           </li>
           <li className="flex gap-2">
             <FaLocationDot className="mt-1 shrink-0 text-accent" aria-hidden />{" "}

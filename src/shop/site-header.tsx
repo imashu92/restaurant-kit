@@ -10,10 +10,10 @@ export function SiteHeader() {
   const { count, table, setDrawerOpen, ready } = useCart();
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-3 min-[360px]:gap-3 min-[360px]:px-4">
         <Link
           href="/"
-          className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-primary"
+          className="min-w-0 truncate font-display text-lg leading-11 min-[360px]:text-2xl min-[360px]:leading-11 font-bold tracking-tight text-primary"
         >
           {RESTAURANT.name}
         </Link>

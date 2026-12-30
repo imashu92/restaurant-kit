@@ -355,23 +355,21 @@ export function OrdersBoard({
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.customer.address)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mb-3 flex items-start gap-1.5 text-sm hover:underline"
+                    className="tap text-sm"
                   >
-                    <FaLocationDot
-                      size={12}
-                      className="mt-1 shrink-0"
-                      aria-hidden
-                    />
+                    <FaLocationDot size={12} className="shrink-0" aria-hidden />
                     {o.customer.address}
                   </a>
                 )}
-                <div className="mb-3 flex items-center justify-between text-sm">
+                <div className="mb-3 flex items-center justify-between gap-3 text-sm">
                   <a
                     href={phoneHref(o.customer.phone, BRAND.region)}
-                    className="inline-flex items-center gap-1.5 hover:underline"
+                    className="tap min-w-0"
                   >
-                    <FaPhone size={12} aria-hidden /> {o.customer.name} ·{" "}
-                    {o.customer.phone}
+                    <FaPhone size={12} className="shrink-0" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      {o.customer.name} · {o.customer.phone}
+                    </span>
                   </a>
                   <span className="font-bold tabular-nums">
                     {formatMoney(o.total)}

@@ -88,7 +88,7 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={close}
-            className="btn-ghost !px-3"
+            className="btn-ghost -mr-2 size-11 !px-0"
             aria-label="Close cart"
           >
             <FaXmark aria-hidden />

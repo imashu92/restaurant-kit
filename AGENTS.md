@@ -4,6 +4,8 @@ Shared code for live ordering sites. README.md explains use; CONTRIBUTING.md has
 
 - Never write a restaurant's name, a currency, a country's rule or a fixed colour into `src/`. Read `BRAND`/`RESTAURANT`
   from `@brand/config`, use `formatMoney` and the colour classes (`bg-primary`, `text-muted`).
+- Phones first: write the layout for 320px, then widen it with `sm:`/`lg:`. Tap targets are 44px (`btn`, `tap`, `field` do
+  this). Give every new component a story; `npm run test:stories` runs `mobileAudit` on it at 320, 360 and 412px.
 - `@brand/*` maps to `test/brand` in unit tests and types, and to `example/src/brand` in Storybook. It is bundled into the
   browser: no secrets.
 - Inside `src/`, import by relative path. The app supplies `next`, `react`, `firebase` and so on (peer dependencies).

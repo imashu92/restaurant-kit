@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+Better on phones. Nothing was renamed.
+
+- Everything you tap is at least 44px. Staff tabs all fit on a phone screen without scrolling.
+- Checkout and menu show dish names and descriptions in full; the size at the end used to be cut off at checkout.
+- `mobileAudit` (`restaurant-kit/testing/mobile-audit`) checks these rules in your own Playwright tests.
+- **Copy `allowedDevOrigins` from `example/next.config.ts` into your site.** Without it, a site opened on a phone during
+  `npm run dev` shows up but no button works.
+
 ## 0.2.0
 
 Ready for restaurants anywhere, with a Storybook and an example site. Sites on 0.1 need these changes:

@@ -196,7 +196,7 @@ export function MenuManager({
                         onClick={() =>
                           isEditing ? setEditing(null) : startEdit(i)
                         }
-                        className="btn-outline !min-h-9"
+                        className="btn-outline"
                         aria-expanded={isEditing}
                       >
                         {isEditing ? "Cancel" : "Edit"}
@@ -206,11 +206,15 @@ export function MenuManager({
                         aria-checked={!out}
                         aria-label={`${i.name} available`}
                         onClick={() => toggle(i.id, !out)}
-                        className={`relative h-8 w-14 shrink-0 rounded-full transition ${out ? "bg-line" : "bg-success"}`}
+                        className="grid h-11 w-14 shrink-0 place-items-center"
                       >
                         <span
-                          className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${out ? "left-1" : "left-7"}`}
-                        />
+                          className={`relative h-8 w-14 rounded-full transition ${out ? "bg-line" : "bg-success"}`}
+                        >
+                          <span
+                            className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${out ? "left-1" : "left-7"}`}
+                          />
+                        </span>
                       </button>
                       <span
                         className={`w-16 text-xs font-bold uppercase ${out ? "text-primary" : "text-success"}`}

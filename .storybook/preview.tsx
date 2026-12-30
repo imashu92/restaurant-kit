@@ -12,6 +12,8 @@ const THEMES = ["chilli", "forest"];
 const preview: Preview = {
   tags: ["autodocs"],
   parameters: {
+    // No extra margin: the decorator pads small components, and full pages must get the whole phone width.
+    layout: "fullscreen",
     nextjs: { appDirectory: true },
     controls: { expanded: true },
     a11y: { test: "error" },
