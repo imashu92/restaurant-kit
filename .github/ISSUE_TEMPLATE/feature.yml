@@ -1,0 +1,29 @@
+name: Feature / change request
+description: Something new or different for the people who use this
+labels: ["feature"]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: Request (in your own words)
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: User stories
+      description: "As a …, I want … so that …"
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Numbered, testable statements. The tester checks each one.
+  - type: textarea
+    id: screens
+    attributes:
+      label: Screens (described in words)
+      description: Page, what appears where, empty / error / loading states. Phone first.
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope, risks, secrets the owner must set, open questions
