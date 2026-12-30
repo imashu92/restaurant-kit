@@ -10,6 +10,8 @@ npm run storybook:build && npm run test:stories   # opens every story in every t
 npm run example -- typecheck build                # installs the kit like a new user would
 ```
 
+Branch from `develop` and open pull requests into `develop`; `main` holds released versions.
+
 The first run of `test:stories` needs `npx playwright install chromium`.
 
 - **It must suit more than one restaurant.** Names, prices and rules for one business belong in that site, not here. If

@@ -18,3 +18,13 @@ Shared code for live ordering sites. README.md explains use; CONTRIBUTING.md has
 - Orders booked ahead must stay on the staff board until their day: `lib/store/board.ts` and `live/staff-live.tsx`.
 - `firestore.rules` is copied to `example/`; change both. Every site must republish them.
 - Renaming an export, setting or colour breaks the sites: list it in CHANGELOG.md and raise the middle version number.
+
+## How work gets done
+
+- One plan the owner approves, then build and test, then a pull request into `develop`. The owner merges it.
+- `main` is the released version, which sites install. It changes only through a pull request from `develop`, merged by the owner. Never push to either directly.
+- Ask before deciding anything about prices, discounts, payments, personal data, access, or what is hard to undo. Decide the
+  rest and list it in the pull request.
+- Every pull request has: Summary, Tests run, Choices I made, Not tested, After merging.
+- Read `docs/playbook.md` before a task and add a dated entry after it. Approved plans are in `docs/specs/`.
+- In Claude Code, the `si-software-kit` plugin runs these steps (`build-feature`, `release`).
