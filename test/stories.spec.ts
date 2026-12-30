@@ -21,8 +21,9 @@ for (const [theme, primary] of Object.entries(PRIMARY))
       page.on("console", (m) => {
         if (m.type() === "error") errors.push(m.text());
       });
+      // a11y.manual stops Storybook's own axe run, which would collide with the one below.
       await page.goto(
-        `/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`,
+        `/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};a11y.manual:!true`,
       );
       await expect(page.locator("#storybook-root > *").first()).toBeVisible();
       await expect(page.locator(".sb-errordisplay")).toBeHidden();
