@@ -1,0 +1,318 @@
+/*
+ * Shared look: design tokens, buttons, cards, fields and motion.
+ * An app imports Tailwind, then this file, then one theme from ./themes (or its own) to change the tokens.
+ * Token names describe the role they had first: spice = main colour, saffron = accent, leaf = success.
+ */
+@source "./";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Anek Latin Variable", var(--font-geist-sans), system-ui, sans-serif;
+
+  --color-cream: #fbf6ee;
+  --color-sand: #f1e8d9;
+  --color-ink: #261b17;
+  --color-muted: #6f625a;
+  --color-line: #e6dccb;
+  --color-spice: #b3261e;
+  --color-spice-dark: #8f1d17;
+  --color-saffron: #e9a21b;
+  --color-saffron-ink: #7a5200;
+  --color-leaf: #2f7d32;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --animate-pop: pop 0.4s var(--ease-spring);
+  --animate-tick: tick 0.25s var(--ease-out-soft);
+  --animate-bar-in: bar-in 0.45s var(--ease-spring);
+  --animate-ring: ring 1.8s ease-out infinite;
+
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+    }
+  }
+  @keyframes tick {
+    from {
+      transform: translateY(45%);
+    }
+  }
+  @keyframes bar-in {
+    from {
+      transform: translateY(130%);
+    }
+  }
+  @keyframes ring {
+    from {
+      box-shadow: 0 0 0 0
+        color-mix(in srgb, var(--color-saffron) 55%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 14px transparent;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Site header (4rem) + the menu's search and category bar, less the gap above a section heading. */
+    scroll-padding-top: 11rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .font-display {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-spice);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 whitespace-nowrap items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-spice text-white shadow-sm hover:bg-spice-dark;
+}
+@utility btn-outline {
+  @apply btn border border-spice/40 bg-white text-spice hover:bg-spice/5;
+}
+@utility btn-ghost {
+  @apply btn text-ink/70 hover:bg-sand;
+}
+@utility field {
+  @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 text-base outline-none transition placeholder:text-muted/60 focus:border-spice focus:ring-2 focus:ring-spice/20;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_4%,transparent)];
+}
+
+/*
+ * Motion. CSS only, transforms rather than fades for anything readable: text is never see-through mid-animation,
+ * and content stays visible in browsers without these features. Reduced motion is handled in the base layer.
+ */
+
+/* Cards rise into place as they scroll in. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    transform: translateY(2.25rem) scale(0.96);
+  }
+}
+
+/* Hero: headline lines rise out of a mask while the photo settles. */
+.hero-line {
+  display: block;
+  overflow: clip;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.hero-line > span {
+  display: block;
+  animation: hero-line 0.8s var(--ease-out-soft) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+@keyframes hero-line {
+  from {
+    transform: translateY(115%);
+  }
+}
+.hero-photo {
+  animation: hero-photo 1.8s var(--ease-out-soft) both;
+}
+@keyframes hero-photo {
+  from {
+    transform: scale(1.14) rotate(2deg);
+  }
+}
+/* Stops after a few puffs, so nothing keeps moving while people read. */
+.hero-steam > span {
+  position: absolute;
+  bottom: 0;
+  width: 26%;
+  height: 70%;
+  border-radius: 50%;
+  background: rgb(255 246 232 / 0.4);
+  filter: blur(22px);
+  opacity: 0;
+  animation: hero-steam 5s ease-out 4;
+}
+.hero-steam > span:nth-child(1) {
+  left: 12%;
+  animation-delay: 0.5s;
+}
+.hero-steam > span:nth-child(2) {
+  left: 40%;
+  animation-delay: 1.9s;
+}
+.hero-steam > span:nth-child(3) {
+  left: 62%;
+  animation-delay: 3.2s;
+}
+@keyframes hero-steam {
+  from {
+    opacity: 0;
+    transform: translateY(35%) scale(0.6, 0.5);
+  }
+  35% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: translate(18%, -75%) scale(1.5, 1.2) rotate(10deg);
+  }
+}
+
+/* Cart: bottom sheet on phones, side panel on larger screens. A <dialog>, so focus stays inside while it is open. */
+.cart-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 1.75rem 1.75rem 0 0;
+  translate: 0 100%;
+  transition:
+    translate 0.4s var(--ease-out-soft),
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+}
+.cart-sheet::backdrop {
+  background: transparent;
+  transition:
+    background 0.4s,
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+}
+.cart-sheet[open] {
+  translate: 0 0;
+}
+.cart-sheet[open]::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 60%, transparent);
+}
+@media (min-width: 40rem) {
+  .cart-sheet {
+    inset: 0 0 0 auto;
+    width: 28rem;
+    height: 100dvh;
+    border-radius: 1.75rem 0 0 1.75rem;
+    translate: 100% 0;
+  }
+}
+@starting-style {
+  .cart-sheet[open] {
+    translate: 0 100%;
+  }
+  .cart-sheet[open]::backdrop {
+    background: transparent;
+  }
+  @media (min-width: 40rem) {
+    .cart-sheet[open] {
+      translate: 100% 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-sheet::backdrop {
+    transition: none;
+  }
+}
+
+/* The handi illustration (components/ui/handi.tsx). */
+.handi-steam,
+.handi-flame {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.handi-lid {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transition: transform 0.7s var(--ease-spring);
+}
+.handi-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.handi[data-state="simmering"] :is(.handi-steam, .handi-flame),
+.handi[data-state="open"] .handi-steam {
+  opacity: 1;
+}
+.handi[data-state="open"] .handi-lid {
+  transform: translate(16px, -12px) rotate(24deg);
+}
+.handi[data-state="simmering"] .handi-lid {
+  animation: handi-rattle 1.6s ease-in-out infinite;
+}
+.handi[data-state="simmering"] .handi-flame {
+  animation: handi-flame 0.7s ease-in-out infinite alternate;
+}
+.handi:not([data-state="resting"]) .handi-steam > path {
+  stroke-dasharray: 20 40;
+  animation: handi-steam 2.2s linear infinite;
+}
+.handi-steam > path:nth-child(2) {
+  animation-delay: -0.8s !important;
+}
+.handi-steam > path:nth-child(3) {
+  animation-delay: -1.5s !important;
+}
+@keyframes handi-rattle {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  62%,
+  78% {
+    transform: translateY(-3px) rotate(3deg);
+  }
+  70%,
+  86% {
+    transform: rotate(-1deg);
+  }
+}
+@keyframes handi-flame {
+  to {
+    transform: scale(0.94, 1.14);
+  }
+}
+@keyframes handi-steam {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: -40;
+  }
+}

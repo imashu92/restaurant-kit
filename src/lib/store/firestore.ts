@@ -1,0 +1,150 @@
+import "server-only";
+import { FieldPath, FieldValue, type Query } from "firebase-admin/firestore";
+import { adminDb } from "../firebase/admin";
+import {
+  fromDocs,
+  toPrivateDoc,
+  toPublicDoc,
+  type PrivateOrderDoc,
+  type PublicOrderDoc,
+} from "../firebase/convert";
+import type { MenuOverride, MenuOverrides } from "../menu";
+import type { Order } from "../orders";
+import type { PushStore, Store } from "./types";
+
+/**
+ * Firestore backend (Firebase Admin SDK, server side only).
+ *
+ * Cost awareness (Spark plan = ~50k reads / 20k writes per day): avoid anything that scans orders.
+ * Browsers get live updates through Firestore listeners (see components/live), never by polling these methods.
+ */
+export function createFirestoreStore(): Store {
+  const db = adminDb();
+  const orders = () => db.collection("orders");
+  const priv = () => db.collection("orderPrivate");
+  const soldOutRef = () => db.doc("menu/soldOut");
+  const overridesRef = () => db.doc("menu/overrides");
+  const staffPushRef = () => db.doc("meta/staffPush");
+
+  async function load(query: Query): Promise<Order[]> {
+    const snap = await query.get();
+    if (snap.empty) return [];
+    const privs = await db.getAll(...snap.docs.map((d) => priv().doc(d.id)));
+    return snap.docs.map((d, i) =>
+      fromDocs(
+        d.data() as PublicOrderDoc,
+        privs[i].data() as PrivateOrderDoc | undefined,
+      ),
+    );
+  }
+
+  const push: PushStore = {
+    async addOrderToken(orderId, token) {
+      await priv()
+        .doc(orderId)
+        .set({ fcmTokens: FieldValue.arrayUnion(token) }, { merge: true });
+    },
+    async getOrderTokens(orderId) {
+      const snap = await priv().doc(orderId).get();
+      return (snap.get("fcmTokens") as string[] | undefined) ?? [];
+    },
+    async removeOrderTokens(orderId, tokens) {
+      if (!tokens.length) return;
+      await priv()
+        .doc(orderId)
+        .set({ fcmTokens: FieldValue.arrayRemove(...tokens) }, { merge: true });
+    },
+    async addStaffToken(token) {
+      await staffPushRef().set(
+        { tokens: FieldValue.arrayUnion(token) },
+        { merge: true },
+      );
+    },
+    async getStaffTokens() {
+      const snap = await staffPushRef().get();
+      return (snap.get("tokens") as string[] | undefined) ?? [];
+    },
+    async removeStaffTokens(tokens) {
+      if (!tokens.length) return;
+      await staffPushRef().set(
+        { tokens: FieldValue.arrayRemove(...tokens) },
+        { merge: true },
+      );
+    },
+  };
+
+  return {
+    kind: "firestore",
+    push,
+
+    async nextOrderNumber() {
+      // Transaction so two simultaneous orders never get the same number. Numbers start at 101.
+      const ref = db.doc("meta/counters");
+      return db.runTransaction(async (t) => {
+        const snap = await t.get(ref);
+        const next = ((snap.get("orderSeq") as number | undefined) ?? 0) + 1;
+        t.set(ref, { orderSeq: next }, { merge: true });
+        return next + 100;
+      });
+    },
+
+    async saveOrder(order) {
+      const batch = db.batch();
+      batch.set(orders().doc(order.id), toPublicDoc(order));
+      // merge: never wipe push tokens stored on the private doc
+      batch.set(priv().doc(order.id), toPrivateDoc(order), { merge: true });
+      await batch.commit();
+    },
+
+    async getOrder(id) {
+      const [pub, pr] = await Promise.all([
+        orders().doc(id).get(),
+        priv().doc(id).get(),
+      ]);
+      if (!pub.exists) return null;
+      return fromDocs(
+        pub.data() as PublicOrderDoc,
+        pr.data() as PrivateOrderDoc | undefined,
+      );
+    },
+
+    listOrders: (limit) =>
+      load(orders().orderBy("createdAtMs", "desc").limit(limit)),
+    listUpcoming: (since, limit) =>
+      load(
+        orders()
+          .where("scheduledForMs", ">=", since.getTime())
+          .orderBy("scheduledForMs")
+          .limit(limit),
+      ),
+
+    async getSoldOut() {
+      const snap = await soldOutRef().get();
+      return new Set((snap.get("ids") as string[] | undefined) ?? []);
+    },
+
+    async setSoldOut(itemId, soldOut) {
+      await soldOutRef().set(
+        {
+          ids: soldOut
+            ? FieldValue.arrayUnion(itemId)
+            : FieldValue.arrayRemove(itemId),
+        },
+        { merge: true },
+      );
+    },
+
+    async getMenuOverrides() {
+      const snap = await overridesRef().get();
+      return (snap.get("items") as MenuOverrides | undefined) ?? {};
+    },
+
+    async setMenuOverride(itemId, override: MenuOverride | null) {
+      // mergeFields replaces just this dish's entry wholesale (a plain merge would keep stale sub-fields).
+      await overridesRef().set(
+        { items: { [itemId]: override ?? FieldValue.delete() } },
+        { mergeFields: [new FieldPath("items", itemId)] },
+      );
+    },
+  };
+}

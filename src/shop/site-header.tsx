@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { FaBagShopping, FaChair } from "react-icons/fa6";
+import { NotificationBell } from "../notifications/notification-bell";
+import { RESTAURANT } from "@brand/config";
+import { useCart } from "./cart-context";
+
+export function SiteHeader() {
+  const { count, table, setDrawerOpen, ready } = useCart();
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+        <Link
+          href="/"
+          className="whitespace-nowrap font-display text-2xl font-bold tracking-tight text-spice"
+        >
+          {RESTAURANT.name}
+        </Link>
+        <div className="flex items-center gap-2">
+          {table && (
+            <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-saffron/20 px-3 py-1.5 text-xs font-semibold text-ink min-[380px]:inline-flex">
+              <FaChair aria-hidden /> Table {table}
+            </span>
+          )}
+          <NotificationBell mode="customer" href="/notifications" />
+          <button
+            type="button"
+            data-cart-target
+            onClick={() => setDrawerOpen(true)}
+            className="btn-primary relative !px-4"
+            aria-label={`Open cart, ${ready ? count : 0} items`}
+          >
+            <FaBagShopping aria-hidden />
+            <span className="hidden sm:inline">Cart</span>
+            <span
+              // Remounts on every change, which replays the pop.
+              key={count}
+              className="grid min-w-5 animate-pop place-items-center rounded-full bg-white px-1 text-xs font-bold text-spice"
+              suppressHydrationWarning
+            >
+              {ready ? count : 0}
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

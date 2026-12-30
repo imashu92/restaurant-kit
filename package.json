@@ -1,0 +1,65 @@
+{
+  "name": "restaurant-kit",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Shared look, components and ordering features for our food brands' websites",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "firestore.rules",
+    "README.md"
+  ],
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./themes/*.css": "./src/themes/*.css",
+    "./firestore.rules": "./firestore.rules",
+    "./lib/store": "./src/lib/store/index.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./api/*": "./src/api/*.ts",
+    "./ui/*": "./src/ui/*.tsx",
+    "./shop/*": "./src/shop/*.tsx",
+    "./staff/*": "./src/staff/*.tsx",
+    "./live/*": "./src/live/*.tsx",
+    "./notifications/*": "./src/notifications/*.tsx",
+    "./pages/*": "./src/pages/*.tsx"
+  },
+  "scripts": {
+    "preview": "next dev preview -p 3200",
+    "preview:build": "next build preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "check": "prettier --check .",
+    "install-into": "bash scripts/install-into.sh"
+  },
+  "peerDependencies": {
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
+    "next": "^16.5.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.1",
+    "@fontsource/rozha-one": "^5.0.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

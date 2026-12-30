@@ -1,0 +1,293 @@
+"use client";
+
+import { useState } from "react";
+import { CATEGORIES } from "@brand/menu";
+import type { MenuItem } from "../lib/menu-types";
+import { VegMark } from "../ui/veg-mark";
+import { formatINR } from "../lib/money";
+
+type Draft = { name: string; description: string; price: string };
+
+export function MenuManager({
+  items: initialItems,
+  defaults,
+  initialSoldOut,
+  initialEdited,
+}: {
+  items: MenuItem[];
+  defaults: MenuItem[];
+  initialSoldOut: string[];
+  initialEdited: string[];
+}) {
+  const [items, setItems] = useState(initialItems);
+  const [soldOut, setSoldOut] = useState(new Set(initialSoldOut));
+  const [edited, setEdited] = useState(new Set(initialEdited));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>({
+    name: "",
+    description: "",
+    price: "",
+  });
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function patch(body: object) {
+    const res = await fetch("/api/owner/menu", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    if (res?.ok) return null;
+    const data = await res?.json().catch(() => ({}));
+    return (
+      (data?.error as string) ??
+      "Could not save. Check your connection and try again."
+    );
+  }
+
+  async function toggle(id: string, next: boolean) {
+    setError("");
+    const prev = soldOut;
+    setSoldOut((s) => {
+      const n = new Set(s);
+      if (next) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+    const err = await patch({ itemId: id, soldOut: next });
+    if (err) {
+      setSoldOut(prev);
+      setError(err);
+    }
+  }
+
+  function startEdit(item: MenuItem) {
+    setError("");
+    setSaved("");
+    setEditing(item.id);
+    setDraft({
+      name: item.name,
+      description: item.description,
+      price: String(item.price),
+    });
+  }
+
+  async function save(item: MenuItem) {
+    const price = Number(draft.price);
+    if (!Number.isInteger(price) || price < 1 || price > 10000) {
+      return setError("Enter the price as a whole number of rupees (1–10000).");
+    }
+    setBusy(true);
+    setError("");
+    const edit = { name: draft.name, description: draft.description, price };
+    const err = await patch({ itemId: item.id, edit });
+    setBusy(false);
+    if (err) return setError(err);
+    const base = defaults.find((d) => d.id === item.id)!;
+    const next = {
+      ...item,
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      price,
+    };
+    setItems((all) => all.map((i) => (i.id === item.id ? next : i)));
+    setEdited((s) => {
+      const n = new Set(s);
+      const same =
+        next.name === base.name &&
+        next.description === base.description &&
+        next.price === base.price;
+      if (same) n.delete(item.id);
+      else n.add(item.id);
+      return n;
+    });
+    setEditing(null);
+    setSaved(`Saved “${next.name}”. Customers see it now.`);
+  }
+
+  async function reset(item: MenuItem) {
+    if (
+      !confirm(
+        `Restore “${item.name}” to its original name, description and price?`,
+      )
+    )
+      return;
+    setBusy(true);
+    const err = await patch({ itemId: item.id, reset: true });
+    setBusy(false);
+    if (err) return setError(err);
+    const base = defaults.find((d) => d.id === item.id)!;
+    setItems((all) =>
+      all.map((i) =>
+        i.id === item.id
+          ? {
+              ...i,
+              name: base.name,
+              description: base.description,
+              price: base.price,
+            }
+          : i,
+      ),
+    );
+    setEdited((s) => {
+      const n = new Set(s);
+      n.delete(item.id);
+      return n;
+    });
+    setEditing(null);
+    setSaved(`Restored “${base.name}”.`);
+  }
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <p
+          role="alert"
+          className="sticky top-20 z-20 rounded-lg bg-spice/10 p-3 shadow text-sm font-medium text-spice-dark"
+        >
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p
+          role="status"
+          className="sticky top-20 z-20 rounded-lg bg-leaf/10 p-3 shadow text-sm font-medium text-leaf"
+        >
+          {saved}
+        </p>
+      )}
+      {CATEGORIES.map((c) => (
+        <section key={c.id}>
+          <h2 className="mb-2 font-display text-xl">{c.name}</h2>
+          <ul className="card divide-y divide-line">
+            {items
+              .filter((i) => i.category === c.id)
+              .map((i) => {
+                const out = soldOut.has(i.id);
+                const isEditing = editing === i.id;
+                return (
+                  <li key={i.id} className="p-3.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <VegMark veg={i.veg} />
+                      <span className="min-w-0 flex-1 basis-40">
+                        <span className="block font-medium">
+                          {i.name}
+                          {edited.has(i.id) && (
+                            <span className="ml-2 rounded-full bg-saffron/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-saffron-ink">
+                              Edited
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums">
+                          {formatINR(i.price)}
+                        </span>
+                      </span>
+                      <button
+                        onClick={() =>
+                          isEditing ? setEditing(null) : startEdit(i)
+                        }
+                        className="btn-outline !min-h-9"
+                        aria-expanded={isEditing}
+                      >
+                        {isEditing ? "Cancel" : "Edit"}
+                      </button>
+                      <button
+                        role="switch"
+                        aria-checked={!out}
+                        aria-label={`${i.name} available`}
+                        onClick={() => toggle(i.id, !out)}
+                        className={`relative h-8 w-14 shrink-0 rounded-full transition ${out ? "bg-line" : "bg-leaf"}`}
+                      >
+                        <span
+                          className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${out ? "left-1" : "left-7"}`}
+                        />
+                      </button>
+                      <span
+                        className={`w-16 text-xs font-bold uppercase ${out ? "text-spice" : "text-leaf"}`}
+                      >
+                        {out ? "Sold out" : "Available"}
+                      </span>
+                    </div>
+
+                    {isEditing && (
+                      <form
+                        className="mt-4 grid gap-3 rounded-xl bg-sand/60 p-4 sm:grid-cols-[1fr_8rem]"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          save(i);
+                        }}
+                      >
+                        <label className="block">
+                          <span className="text-sm font-medium">Dish name</span>
+                          <input
+                            className="field mt-1"
+                            value={draft.name}
+                            onChange={(e) =>
+                              setDraft({ ...draft, name: e.target.value })
+                            }
+                            minLength={2}
+                            maxLength={60}
+                            required
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="text-sm font-medium">Price (₹)</span>
+                          <input
+                            className="field mt-1"
+                            value={draft.price}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                price: e.target.value.replace(/\D/g, ""),
+                              })
+                            }
+                            inputMode="numeric"
+                            required
+                          />
+                        </label>
+                        <label className="block sm:col-span-2">
+                          <span className="text-sm font-medium">
+                            Description
+                          </span>
+                          <textarea
+                            className="field mt-1 py-2.5"
+                            rows={2}
+                            value={draft.description}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                description: e.target.value,
+                              })
+                            }
+                            minLength={5}
+                            maxLength={200}
+                            required
+                          />
+                        </label>
+                        <div className="flex flex-wrap gap-2 sm:col-span-2">
+                          <button className="btn-primary" disabled={busy}>
+                            {busy ? "Saving…" : "Save changes"}
+                          </button>
+                          {edited.has(i.id) && (
+                            <button
+                              type="button"
+                              className="btn-ghost text-spice"
+                              disabled={busy}
+                              onClick={() => reset(i)}
+                            >
+                              Restore original
+                            </button>
+                          )}
+                        </div>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
