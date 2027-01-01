@@ -1,7 +1,6 @@
 import { INDIA } from "./region";
 import { describe, expect, it } from "vitest";
-import { MENU, MENU_BY_ID } from "@brand/menu";
-import { applyOverrides, MenuOverrideSchema } from "./menu";
+import { MENU_BY_ID } from "@brand/menu";
 import { computeTotals } from "./money";
 import {
   buildOrderLines,
@@ -175,35 +174,79 @@ describe("order status machine", () => {
   });
 });
 
-describe("menu overrides (owner price edits)", () => {
-  it("applies only the edited fields and leaves other dishes alone", () => {
-    const out = applyOverrides(MENU, { "butter-naan": { price: 60 } });
-    const naan = out.find((i) => i.id === "butter-naan")!;
-    expect(naan.price).toBe(60);
-    expect(naan.name).toBe("Butter Naan");
-    expect(out.find((i) => i.id === "chicken-mini")!.price).toBe(400);
+describe("choices in an order", () => {
+  const build = (...items: Parameters<typeof buildOrderLines>[0]) =>
+    buildOrderLines(items, MENU_BY_ID, new Set());
+  const roll = (size: string, ...options: string[]) => ({
+    itemId: "paneer-roll",
+    qty: 1,
+    size,
+    options,
   });
-  it("charges the edited price on new orders", () => {
-    const menu = new Map(
-      applyOverrides(MENU, { "butter-naan": { price: 60 } }).map((i) => [
-        i.id,
-        i,
-      ]),
+
+  it("prices each way of having a dish on its own line", () => {
+    const { lines, subtotal } = build(
+      roll("regular", "heat/mild"),
+      roll("large", "heat/hot", "extras/cheese"),
+      roll("large", "extras/cheese", "heat/hot"),
     );
-    const r = buildOrderLines(
-      [{ itemId: "butter-naan", qty: 2 }],
-      menu,
-      new Set(),
-    );
-    expect(r.lines[0].unitPrice).toBe(60);
-    expect(r.subtotal).toBe(120);
+    expect(lines).toEqual([
+      {
+        itemId: "paneer-roll",
+        name: "Paneer Roll",
+        veg: true,
+        unitPrice: 120,
+        qty: 1,
+        size: { id: "regular", name: "Regular" },
+        choices: [
+          { id: "heat/mild", list: "Spice level", name: "Mild", price: 0 },
+        ],
+      },
+      {
+        itemId: "paneer-roll",
+        name: "Paneer Roll",
+        veg: true,
+        unitPrice: 200,
+        qty: 2,
+        size: { id: "large", name: "Large" },
+        choices: [
+          { id: "heat/hot", list: "Spice level", name: "Hot", price: 0 },
+          { id: "extras/cheese", list: "Extras", name: "Cheese", price: 20 },
+        ],
+      },
+    ]);
+    expect(subtotal).toBe(520);
   });
-  it("validates owner edits", () => {
-    expect(MenuOverrideSchema.safeParse({ price: 250 }).success).toBe(true);
-    expect(MenuOverrideSchema.safeParse({ price: 0 }).success).toBe(false);
-    expect(MenuOverrideSchema.safeParse({ price: 12.5 }).success).toBe(false);
-    expect(MenuOverrideSchema.safeParse({ price: 1e9 }).success).toBe(false);
-    expect(MenuOverrideSchema.safeParse({ name: "x" }).success).toBe(false);
+  it("marks the line non-veg when an extra is", () => {
+    expect(
+      build(roll("regular", "heat/mild", "extras/chicken")).lines[0].veg,
+    ).toBe(false);
+  });
+  it("names the dish when a choice is missing or wrong", () => {
+    expect(() => build({ itemId: "paneer-roll", qty: 1 })).toThrow(
+      "Paneer Roll: Choose a size.",
+    );
+    expect(() => build(roll("regular"))).toThrow(
+      "Paneer Roll: Spice level: choose one.",
+    );
+    expect(() => build(roll("regular", "heat/mild", "sauces/mint"))).toThrow(
+      /no longer available/,
+    );
+    expect(() => build({ itemId: "butter-naan", qty: 1, size: "big" })).toThrow(
+      OrderError,
+    );
+  });
+  it("counts every way of having a dish towards its limit", () => {
+    const many = (qty: number, heat: string) => ({
+      ...roll("regular", heat),
+      qty,
+    });
+    expect(
+      build(many(12, "heat/mild"), many(8, "heat/hot")).lines,
+    ).toHaveLength(2);
+    expect(() => build(many(12, "heat/mild"), many(9, "heat/hot"))).toThrow(
+      "at most 20 of Paneer Roll",
+    );
   });
 });
 

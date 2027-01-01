@@ -8,9 +8,10 @@ import {
   type PrivateOrderDoc,
   type PublicOrderDoc,
 } from "../firebase/convert";
-import type { MenuOverride, MenuOverrides } from "../menu";
+import type { MenuOverride, MenuOverrides, MenuSetup } from "../menu";
 import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
+import type { Photo } from "../photo";
 import type { PushStore, Store } from "./types";
 
 /**
@@ -25,6 +26,8 @@ export function createFirestoreStore(): Store {
   const priv = () => db.collection("orderPrivate");
   const soldOutRef = () => db.doc("menu/soldOut");
   const overridesRef = () => db.doc("menu/overrides");
+  const setupRef = () => db.doc("menu/setup");
+  const photoRef = (id: string) => db.collection("menuPhotos").doc(id);
   const orderingRef = () => db.doc("meta/ordering");
   const staffPushRef = () => db.doc("meta/staffPush");
 
@@ -147,6 +150,37 @@ export function createFirestoreStore(): Store {
         { items: { [itemId]: override ?? FieldValue.delete() } },
         { mergeFields: [new FieldPath("items", itemId)] },
       );
+    },
+
+    async getMenuSetup() {
+      const snap = await setupRef().get();
+      return { lists: {}, ...(snap.data() as Partial<MenuSetup> | undefined) };
+    },
+
+    async saveMenuSetup(part) {
+      await setupRef().set(part, { mergeFields: Object.keys(part) });
+    },
+
+    async saveChoiceList(id, list) {
+      await setupRef().set(
+        { lists: { [id]: list } },
+        { mergeFields: [new FieldPath("lists", id)] },
+      );
+    },
+
+    async getPhoto(id) {
+      const snap = await photoRef(id).get();
+      return snap.exists
+        ? { type: snap.get("type") as Photo["type"], data: snap.get("data") }
+        : null;
+    },
+
+    async savePhoto(id, { type, data }) {
+      await photoRef(id).set({ type, data: Buffer.from(data) });
+    },
+
+    async deletePhoto(id) {
+      await photoRef(id).delete();
     },
 
     async getOrderingOverride() {
