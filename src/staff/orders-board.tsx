@@ -7,6 +7,7 @@ import { FaBell, FaBellSlash, FaLocationDot, FaPhone } from "react-icons/fa6";
 import { PushButton } from "../live/push-button";
 import { useStaffLive } from "../live/staff-live";
 import { VegMark } from "../ui/veg-mark";
+import { choicesText } from "../lib/choices";
 import { formatMoney } from "../lib/money";
 import type { OrderingStatus } from "../lib/opening";
 import { deliveryStatus, joinParts, orderPlace } from "../lib/order-copy";
@@ -350,13 +351,20 @@ export function OrdersBoard({
                   </div>
                 </div>
                 <ul className="my-3 flex-1 space-y-1 border-y border-line py-3 text-sm">
-                  {o.lines.map((l) => (
-                    <li key={l.itemId} className="flex items-center gap-2">
-                      <VegMark veg={l.veg} />
+                  {o.lines.map((l, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <VegMark veg={l.veg} className="mt-0.5" />
                       <span className="font-bold tabular-nums">
                         {l.qty}×
                       </span>{" "}
-                      {l.name}
+                      <span className="min-w-0">
+                        {l.name}
+                        {choicesText(l) && (
+                          <span className="block font-semibold">
+                            {choicesText(l)}
+                          </span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>

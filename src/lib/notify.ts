@@ -1,5 +1,6 @@
 import "server-only";
 import { RESTAURANT } from "@brand/config";
+import { choicesText } from "./choices";
 import { formatMoney } from "./money";
 import { joinParts, orderPlace } from "./order-copy";
 import type { Order } from "./orders";
@@ -34,7 +35,10 @@ function ordersButton() {
 
 export function orderMessage(order: Order): string {
   const lines = order.lines
-    .map((l) => `• ${l.qty} × ${esc(l.name)}`)
+    .map((l) => {
+      const choices = choicesText(l);
+      return `• ${l.qty} × ${esc(l.name)}${choices && `\n   <i>${esc(choices)}</i>`}`;
+    })
     .join("\n");
   return [
     `<b>🛎 New ${order.bulk ? "BULK " : ""}order #${order.number}</b> — ${esc(orderPlace(order))}`,

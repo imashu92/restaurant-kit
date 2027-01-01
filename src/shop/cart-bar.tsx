@@ -15,10 +15,11 @@ export function CartBar({
   /** The pages it shows on. */
   paths?: string[];
 }) {
-  const { ready, count, totals, setDrawerOpen } = useCart();
+  const { ready, count, blocked, totals, setDrawerOpen } = useCart();
   const order = useCartWhatsappOrder();
   const pathname = usePathname();
-  if (!paths.includes(pathname) || !ready || count === 0) return null;
+  if (!paths.includes(pathname) || !ready || count + blocked.length === 0)
+    return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="pointer-events-auto mx-auto flex max-w-md animate-bar-in gap-2">
@@ -33,11 +34,17 @@ export function CartBar({
               key={count}
               className="block animate-tick text-sm font-medium tabular-nums leading-tight"
             >
-              {count} {count === 1 ? "item" : "items"} ·{" "}
-              {formatMoney(totals.total)}{" "}
-              <span className="whitespace-nowrap font-normal">
-                incl. {BRAND.region.tax.name}
-              </span>
+              {blocked.length ? (
+                "Something in it has changed"
+              ) : (
+                <>
+                  {count} {count === 1 ? "item" : "items"} ·{" "}
+                  {formatMoney(totals.total)}{" "}
+                  <span className="whitespace-nowrap font-normal">
+                    incl. {BRAND.region.tax.name}
+                  </span>
+                </>
+              )}
             </span>
           </span>
           <FaChevronRight size={14} className="shrink-0" aria-hidden />
