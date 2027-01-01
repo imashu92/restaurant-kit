@@ -17,6 +17,7 @@ export function InstallButton({
   className = "btn-outline",
 }: {
   label?: string;
+  /** Any button class. */
   className?: string;
 }) {
   const [offer, setOffer] = useState<InstallPromptEvent | null>(null);

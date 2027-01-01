@@ -53,6 +53,7 @@ export function WhatsAppOrderButton({
   className = "",
   onClick,
 }: {
+  /** The cart from `useCartWhatsappOrder()`, or your own. */
   order: WhatsappOrder;
   className?: string;
   onClick?: () => void;

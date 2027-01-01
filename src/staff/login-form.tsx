@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LoginForm({ next }: { next: string }) {
+/** Staff sign-in with a passcode, as owner or tech admin. */
+export function LoginForm({
+  next,
+}: {
+  /** Where to go after signing in. A path under /admin starts on the admin tab. */
+  next: string;
+}) {
   const router = useRouter();
   const [role, setRole] = useState<"owner" | "admin">(
     next.startsWith("/admin") ? "admin" : "owner",

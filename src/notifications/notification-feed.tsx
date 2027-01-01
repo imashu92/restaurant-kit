@@ -30,11 +30,14 @@ const ICON: Record<
   paid: { icon: FaMoneyBillWave, tone: "bg-success/15 text-success" },
 };
 
+/** Everything that happened to orders, newest first. */
 export function NotificationFeed({
   mode,
   initial,
 }: {
+  /** `customer`: this phone's own orders. `staff`: all orders. */
   mode: FeedMode;
+  /** What to show before the first update. */
   initial?: NotificationEvent[];
 }) {
   const { events, loaded, error, unread, isUnread, markAllRead } =

@@ -5,11 +5,14 @@ import { FaBell } from "react-icons/fa6";
 import type { FeedMode } from "../lib/notifications";
 import { useNotifications } from "./use-notifications";
 
+/** A link with a badge that counts what this person hasn't seen. */
 export function NotificationBell({
   mode,
   href,
 }: {
+  /** `customer`: this phone's own orders. `staff`: all orders. */
   mode: FeedMode;
+  /** The page with the full list. */
   href: string;
 }) {
   const { unread } = useNotifications(mode);

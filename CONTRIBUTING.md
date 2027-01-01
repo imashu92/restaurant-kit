@@ -5,7 +5,7 @@ Bug reports, fixes and new regions or themes are welcome.
 ```bash
 npm install
 npm run storybook
-npm run check && npm run lint && npm run typecheck && npm test
+npm run check && npm run lint && npm run typecheck && npm test   # also checks the imports in every code example
 npm run storybook:build && npm run test:stories   # opens every story in every theme, with accessibility checks
 npm run example -- typecheck build                # installs the kit like a new user would
 ```
@@ -16,7 +16,7 @@ The first run of `test:stories` needs `npx playwright install chromium`.
 
 - **It must suit more than one restaurant.** Names, prices and rules for one business belong in that site, not here. If
   behaviour differs between restaurants, add a setting to `src/lib/brand.ts`; if between countries, to `src/lib/region.ts`.
-- **A new or changed component needs a story** in `stories/`.
+- **A new component needs its own page** in `stories/`: what it is for, code to copy, and a comment on each option.
 - **A new theme** goes in `src/themes/`, `.storybook/preview.css`, the list in `.storybook/preview.tsx` and the one in
   `test/stories.spec.ts`.
 - **Design for phones first:** easy to tap, readable, usable with a keyboard and a screen reader.

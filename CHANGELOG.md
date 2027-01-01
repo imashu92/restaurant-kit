@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+Mostly documentation: every component has its own Storybook page with its options and code to copy, and there are guides for
+starting a site, themes, countries and going live. Sites don't need this update.
+
+Fixed: a restaurant name of about 13 letters was cut off in the header after scanning a table's QR code.
+
 ## 0.4.0
 
 Sites stop taking orders while the restaurant is closed. **After updating, each site needs two small changes:**
@@ -41,7 +48,7 @@ Ready for restaurants anywhere, with a Storybook and an example site. Sites on 0
 - `formatINR` is `formatMoney`.
 - Colours: `cream` → `canvas`, `sand` → `canvas-dark`, `spice` → `primary`, `spice-dark` → `primary-dark`,
   `saffron` → `accent`, `saffron-ink` → `accent-ink`, `leaf` → `success`.
-- Themes: `handi-house` → `chilli`, `biryani` → `forest`. The body font variable is `--font-body`.
+- The two themes are now called `chilli` and `forest`. The body font variable is `--font-body`.
 - `ui/handi` is `ui/cooking-pot`.
 - Staff sign in once more after the update (the cookie was renamed).
 
