@@ -9,7 +9,12 @@ import { useCart } from "./cart-context";
 import { useCartWhatsappOrder } from "./whatsapp-order";
 
 /** Sticky bar for thumb reach on phones: view the cart, or send it on WhatsApp without leaving the menu. */
-export function CartBar({ paths = ["/"] }: { paths?: string[] }) {
+export function CartBar({
+  paths = ["/"],
+}: {
+  /** The pages it shows on. */
+  paths?: string[];
+}) {
   const { ready, count, totals, setDrawerOpen } = useCart();
   const order = useCartWhatsappOrder();
   const pathname = usePathname();

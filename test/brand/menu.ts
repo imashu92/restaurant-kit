@@ -1,7 +1,7 @@
 import type { Category, MenuItem } from "../../src/lib/menu-types";
 
 export const CATEGORIES: Category[] = [
-  { id: "biryani", name: "Biryani", blurb: "Sold by the bucket" },
+  { id: "biryani", name: "Biryani", blurb: "Packs in two sizes" },
   { id: "breads", name: "Breads", blurb: "From the clay oven" },
 ];
 

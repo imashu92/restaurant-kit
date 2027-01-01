@@ -26,6 +26,7 @@ const TYPE_HINT: Record<OrderType, string> = {
 };
 const PROFILE_KEY = `${BRAND.id}.profile.v1`;
 
+/** Everything needed to place the order in the cart: how, when, who, and the bill. Settings come from `BRAND`. */
 export function CheckoutForm() {
   const router = useRouter();
   const {

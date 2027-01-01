@@ -1,5 +1,5 @@
 #!/bin/bash
-# Puts this version of the kit into an app: npm run install-into -- ../biryani-app
+# Puts this version of the kit into an app: npm run install-into -- ../my-site
 # The app keeps the packed kit in vendor/, so it builds anywhere (Vercel, CI) without access to this repository,
 # and stays on its version until someone runs this again.
 set -euo pipefail

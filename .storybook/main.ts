@@ -8,6 +8,21 @@ const config: StorybookConfig = {
   stories: ["../stories/**/*.mdx", "../stories/**/*.stories.tsx"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   core: { disableTelemetry: true },
+  storySorts: [
+    {
+      order: [
+        "Start here",
+        "Guides",
+        ["Start your site", "Make a theme", "Add a country", "Go live"],
+        "Foundations",
+        "Shop",
+        ["Menu", "Cart", "Checkout", "Order tracker"],
+        "Staff",
+        ["Order board", "Pause orders", "Menu editor"],
+        "UI",
+      ],
+    },
+  ],
   // The stories show the example restaurant.
   viteFinal: (vite) => ({
     ...vite,

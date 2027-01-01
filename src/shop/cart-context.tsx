@@ -76,6 +76,7 @@ interface CartApi {
 
 const CartContext = createContext<CartApi | null>(null);
 
+/** Holds the customer's cart and keeps it on their phone. Wrap the customer pages in it; everything in `shop/` needs it. */
 export function CartProvider({
   children,
   taxRate,
@@ -83,10 +84,11 @@ export function CartProvider({
   ordering = null,
 }: {
   children: React.ReactNode;
+  /** `TAX_RATE` from your config: 0.08 for 8%. */
   taxRate: number;
-  /** Effective menu (defaults + owner edits) so cart prices match what the server will charge. */
+  /** The menu from `loadMenu`, with the staff's price changes, so the cart shows what the server will charge. */
   menu: MenuItem[];
-  /** From loadOrdering. Left out: the site looks open, but the server still refuses orders while closed. */
+  /** From `loadOrdering`. Left out: the site looks open, but the server still refuses orders while closed. */
   ordering?: OrderingStatus | null;
 }) {
   const menuById = useMemo(() => new Map(menu.map((m) => [m.id, m])), [menu]);

@@ -47,11 +47,14 @@ const POT: Record<OrderStatus, CookingPotState> = {
   cancelled: "resting",
 };
 
+/** Follows one order from placed to done, and updates by itself. */
 export function OrderTracker({
   initial,
   pushAvailable = false,
 }: {
+  /** The order without private details, from `toPublicOrder`. */
   initial: PublicOrder;
+  /** Offers phone notifications. Needs Firebase. */
   pushAvailable?: boolean;
 }) {
   const live = useCustomerLive();

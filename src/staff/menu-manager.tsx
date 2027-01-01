@@ -14,15 +14,20 @@ import {
 
 type Draft = { name: string; description: string; price: string };
 
+/** Staff change names, descriptions and prices, and switch dishes to sold out. Customers see it at once. */
 export function MenuManager({
   items: initialItems,
   defaults,
   initialSoldOut,
   initialEdited,
 }: {
+  /** The dishes as customers see them now. */
   items: MenuItem[];
+  /** The dishes from `menu.ts`, for "Restore original". */
   defaults: MenuItem[];
+  /** Ids of sold-out dishes. */
   initialSoldOut: string[];
+  /** Ids of dishes staff have changed. */
   initialEdited: string[];
 }) {
   const [items, setItems] = useState(initialItems);

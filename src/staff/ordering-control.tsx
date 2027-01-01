@@ -17,7 +17,12 @@ const PAUSES = [
 ];
 
 /** Shows whether customers can order, and lets staff stop for a while or stay open late. */
-export function OrderingControl({ ordering }: { ordering: OrderingStatus }) {
+export function OrderingControl({
+  ordering,
+}: {
+  /** From `loadOrdering`. */
+  ordering: OrderingStatus;
+}) {
   const router = useRouter();
   const [choosing, setChoosing] = useState(false);
   const [sending, setSending] = useState(false);
