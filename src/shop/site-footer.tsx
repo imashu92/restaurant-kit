@@ -3,6 +3,7 @@ import { FaClock, FaLocationDot, FaPhone } from "react-icons/fa6";
 import { BRAND, RESTAURANT } from "@brand/config";
 import { WhatsAppChatLink } from "./whatsapp-order";
 
+/** Contact details, hours and the WhatsApp link, all from `RESTAURANT`. */
 export function SiteFooter() {
   return (
     <footer

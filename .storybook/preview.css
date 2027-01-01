@@ -3,3 +3,8 @@
 @import "../src/themes/forest.css";
 @import "../src/themes/chilli.css";
 @source "../stories";
+
+/* Tailwind takes the numbers off lists; the guides need them. */
+.sbdocs ol {
+  list-style: decimal;
+}

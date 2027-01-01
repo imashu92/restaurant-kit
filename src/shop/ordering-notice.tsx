@@ -27,7 +27,12 @@ export function ClosedMessage({ className = "" }: { className?: string }) {
 }
 
 /** The same message as a strip under the header. Put it in the shop layout: it also keeps the open/closed state fresh. */
-export function OrderingNotice({ paths = ["/"] }: { paths?: string[] }) {
+export function OrderingNotice({
+  paths = ["/"],
+}: {
+  /** The pages it shows on. Checkout has its own message. */
+  paths?: string[];
+}) {
   const { ordering } = useCart();
   const pathname = usePathname();
   useRefreshWhenDue(ordering);

@@ -11,13 +11,16 @@ import { useCart } from "./cart-context";
 import { ClosedMessage } from "./ordering-notice";
 import { useCartWhatsappOrder, WhatsAppOrderButton } from "./whatsapp-order";
 
+/** Minus, amount, plus. Going below 1 is how a dish leaves the cart. */
 export function Stepper({
   qty,
   onChange,
   label,
 }: {
   qty: number;
+  /** Gets the new amount. 0 means remove it. */
   onChange: (q: number) => void;
+  /** The dish, for screen readers: "Add one Margherita". */
   label: string;
 }) {
   return (
@@ -51,6 +54,7 @@ export function Stepper({
   );
 }
 
+/** The cart, sliding up from the bottom of a phone. Opens from the header and the cart bar. */
 export function CartDrawer() {
   const { drawerOpen, setDrawerOpen, lines, totals, canOrder, setQty, clear } =
     useCart();

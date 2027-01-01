@@ -9,6 +9,7 @@ export function CookingPot({
   className = "",
 }: {
   state: CookingPotState;
+  /** Sets the size: `size-32`. */
   className?: string;
 }) {
   return (

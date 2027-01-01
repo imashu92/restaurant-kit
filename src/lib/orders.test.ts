@@ -130,7 +130,7 @@ describe("CreateOrderSchema", () => {
         const r = CreateOrderSchema.safeParse({
           ...base,
           type,
-          address: "12 Lanka Road, Varanasi",
+          address: "12 Station Road, Pune",
           [missing]: "",
         });
         expect(r.error?.issues[0].path, `${type} ${missing}`).toEqual([

@@ -85,11 +85,14 @@ function MenuCard({
   );
 }
 
+/** The menu: search, category tabs that follow the page, and a card for every dish. */
 export function MenuBrowser({
   items,
   soldOutIds,
 }: {
+  /** The dishes, from `loadMenu`. */
   items: MenuItem[];
+  /** Ids of dishes that can't be ordered now. They stay visible. */
   soldOutIds: string[];
 }) {
   const [query, setQuery] = useState("");

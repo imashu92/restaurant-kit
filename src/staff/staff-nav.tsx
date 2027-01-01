@@ -18,11 +18,14 @@ const LINKS: {
   { href: "/admin/qr", label: "QR codes", short: "QR", role: "admin" },
 ];
 
+/** The bar above every staff page. An owner sees Orders and Menu; an admin also sees System and QR codes. */
 export function StaffNav({
   role,
   name,
 }: {
+  /** Who is signed in. */
   role: Exclude<Role, "customer">;
+  /** The restaurant's name. */
   name: string;
 }) {
   const path = usePathname();

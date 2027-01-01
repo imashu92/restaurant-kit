@@ -69,13 +69,17 @@ function ago(iso: string, now: number) {
   return `${Math.floor(m / 60)}h ${m % 60}m ago`;
 }
 
+/** The kitchen's screen: new orders ring, and one button moves each order to its next step. */
 export function OrdersBoard({
   initialOrders,
   ordering,
   pushAvailable = false,
 }: {
+  /** Orders to show first. With Firebase live updates, pass `[]`. */
   initialOrders: Order[];
+  /** From `loadOrdering`. Adds the pause button. */
   ordering?: OrderingStatus;
+  /** Offers phone notifications. Needs Firebase. */
   pushAvailable?: boolean;
 }) {
   const router = useRouter();

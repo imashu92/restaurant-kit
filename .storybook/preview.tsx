@@ -5,6 +5,7 @@ import { CartProvider } from "../src/shop/cart-context";
 import { TAX_RATE } from "../example/src/brand/config";
 import { MENU } from "../example/src/brand/menu";
 import { startFakeServer } from "../stories/fake-server";
+import { DocsPage } from "./docs-page";
 import "./preview.css";
 
 const THEMES = ["chilli", "forest"];
@@ -17,11 +18,7 @@ const preview: Preview = {
     nextjs: { appDirectory: true },
     controls: { expanded: true },
     a11y: { test: "error" },
-    options: {
-      storySort: {
-        order: ["Start here", "Foundations", "UI", "Shop", "Staff"],
-      },
-    },
+    docs: { page: DocsPage },
   },
   globalTypes: {
     theme: {
