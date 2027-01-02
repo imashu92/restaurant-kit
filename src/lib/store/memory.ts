@@ -1,6 +1,7 @@
-import type { MenuOverride } from "../menu";
+import type { MenuOverride, MenuSetup } from "../menu";
 import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
+import type { Photo } from "../photo";
 import type { Store } from "./types";
 
 interface MemState {
@@ -8,6 +9,8 @@ interface MemState {
   orders: Map<string, Order>;
   soldOut: Set<string>;
   overrides: Map<string, MenuOverride>;
+  setup: MenuSetup;
+  photos: Map<string, Photo>;
   ordering?: OrderingOverride | null;
 }
 
@@ -18,6 +21,8 @@ const state: MemState = (g.__memStore ??= {
   orders: new Map(),
   soldOut: new Set(),
   overrides: new Map(),
+  setup: { lists: {} },
+  photos: new Map(),
 });
 
 export const memoryStore: Store = {
@@ -56,12 +61,30 @@ export const memoryStore: Store = {
   },
   async getMenuOverrides() {
     return Object.fromEntries(
-      [...state.overrides].map(([k, v]) => [k, { ...v }]),
+      [...state.overrides].map(([k, v]) => [k, structuredClone(v)]),
     );
   },
   async setMenuOverride(itemId, override) {
-    if (override) state.overrides.set(itemId, { ...override });
+    if (override) state.overrides.set(itemId, structuredClone(override));
     else state.overrides.delete(itemId);
+  },
+  async getMenuSetup() {
+    return structuredClone(state.setup);
+  },
+  async saveMenuSetup(part) {
+    Object.assign(state.setup, structuredClone(part));
+  },
+  async saveChoiceList(id, list) {
+    state.setup.lists[id] = structuredClone(list);
+  },
+  async getPhoto(id) {
+    return state.photos.get(id) ?? null;
+  },
+  async savePhoto(id, photo) {
+    state.photos.set(id, photo);
+  },
+  async deletePhoto(id) {
+    state.photos.delete(id);
   },
   async getOrderingOverride() {
     return state.ordering ?? null;

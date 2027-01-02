@@ -21,7 +21,12 @@ describe("whatsapp", () => {
     const text = whatsappOrderText("Sample Kitchen", {
       lines: [
         { name: "Mutton Biryani", qty: 2, unitPrice: 320 },
-        { name: "Butter Naan", qty: 1, unitPrice: 60 },
+        {
+          name: "Paneer Roll",
+          details: "Large · Hot",
+          qty: 1,
+          unitPrice: 60,
+        },
       ],
       subtotal: 700,
       tax: 35,
@@ -33,6 +38,7 @@ describe("whatsapp", () => {
     });
     expect(text).toContain("Hi Sample Kitchen");
     expect(text).toContain("2 × Mutton Biryani — ₹640");
+    expect(text).toContain("1 × Paneer Roll — ₹60\n   Large · Hot\n");
     expect(text).toContain("*Total: ₹735*");
     expect(text).toContain("Dine in · Table 4");
     expect(text).toContain("Name: Asha");

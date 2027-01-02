@@ -14,7 +14,13 @@ export function whatsappLink(phone: string, text?: string): string {
 }
 
 export interface WhatsappOrder {
-  lines: { name: string; qty: number; unitPrice: number }[];
+  lines: {
+    name: string;
+    /** What was picked: "Large · Hot". */
+    details?: string;
+    qty: number;
+    unitPrice: number;
+  }[];
   subtotal: number;
   tax: number;
   total: number;
@@ -36,8 +42,10 @@ export function whatsappOrderText(
   o: WhatsappOrder,
 ): string {
   const out = [`Hi ${restaurant}, I'd like to order:`, ""];
-  for (const l of o.lines)
+  for (const l of o.lines) {
     out.push(`• ${l.qty} × ${l.name} — ${formatMoney(l.unitPrice * l.qty)}`);
+    if (l.details) out.push(`   ${l.details}`);
+  }
   out.push(
     "",
     `Subtotal: ${formatMoney(o.subtotal)}`,

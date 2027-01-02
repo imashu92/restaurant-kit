@@ -5,7 +5,7 @@ because the free one is for personal use.
 
 ## 1. Choose a database
 
-Without one, orders disappear when the server restarts. Pick one:
+Without one, orders and menu changes disappear when the server restarts. Pick one:
 
 **Firebase:** the order board updates instantly, and staff and customers can get phone notifications.
 
@@ -38,6 +38,7 @@ On a real phone, on the live site:
 - [ ] Follow that order on the staff board until it is done, and watch the customer's page change.
 - [ ] Pause orders, and check that a customer can't order.
 - [ ] Mark a dish sold out, and look at the menu.
+- [ ] Add a dish with a photo at `/owner/menu`, find it on the menu, and remove it again.
 - [ ] Print the QR codes from `/admin/qr` and scan one. Checkout should know the table.
 - [ ] Turn on sound alerts on the kitchen's phone or tablet, and place one more order.
 

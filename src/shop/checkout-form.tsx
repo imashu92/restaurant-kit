@@ -8,6 +8,7 @@ import { useState } from "react";
 import { FaLock, FaStore } from "react-icons/fa6";
 import { CookingPot } from "../ui/cooking-pot";
 import { VegMark } from "../ui/veg-mark";
+import { choicesText } from "../lib/choices";
 import { formatMoney } from "../lib/money";
 import { rememberOrder } from "../lib/my-orders";
 import { ORDER_TYPE_LABEL } from "../lib/order-copy";
@@ -15,9 +16,9 @@ import type { OrderType } from "../lib/orders";
 import { earliestTime, parseLocalTime, toLocalInput } from "../lib/schedule";
 import { ONLINE_PAYMENTS_ENABLED } from "../lib/payments";
 import { useCart } from "./cart-context";
-import { Row, Stepper } from "./cart-drawer";
+import { BlockedLines, lineLabel, Row, Stepper } from "./cart-drawer";
 import { ClosedMessage } from "./ordering-notice";
-import { WhatsAppOrderButton } from "./whatsapp-order";
+import { whatsappLines, WhatsAppOrderButton } from "./whatsapp-order";
 
 const TYPE_HINT: Record<OrderType, string> = {
   dine_in: "Served to your table",
@@ -32,6 +33,7 @@ export function CheckoutForm() {
   const {
     ready,
     lines,
+    blocked,
     packs,
     bulk,
     totals,
@@ -81,7 +83,7 @@ export function CheckoutForm() {
 
   if (!ready)
     return <p className="py-20 text-center text-muted">Loading your cart…</p>;
-  if (lines.length === 0) {
+  if (lines.length + blocked.length === 0) {
     return (
       <div className="py-20 text-center">
         <CookingPot state="resting" className="mx-auto size-32" />
@@ -110,7 +112,11 @@ export function CheckoutForm() {
           address: delivery ? address : undefined,
           when: when || undefined,
           notes: notes || undefined,
-          items: lines.map((l) => ({ itemId: l.item.id, qty: l.qty })),
+          items: lines.map((l) => ({
+            itemId: l.item.id,
+            qty: l.qty,
+            ...l.selection,
+          })),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -120,8 +126,8 @@ export function CheckoutForm() {
           field: data.field,
           closed: data.closed,
         });
-        // Orders stopped while this page was open: show it everywhere.
-        if (data.closed) router.refresh();
+        // Orders stopped, or the menu changed, while this page was open: show it everywhere.
+        if (res.status === 409) router.refresh();
         return;
       }
       localStorage.setItem(
@@ -332,24 +338,26 @@ export function CheckoutForm() {
 
       <aside className="card h-fit space-y-3 p-5 lg:sticky lg:top-24">
         <h2 className="font-display text-xl">Order summary</h2>
+        <BlockedLines />
         <ul className="divide-y divide-line">
-          {lines.map(({ item, qty }) => (
-            <li
-              key={item.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-3 text-sm"
-            >
-              <VegMark veg={item.veg} />
-              <span className="font-medium">{item.name}</span>
-              <span className="font-semibold tabular-nums">
-                {formatMoney(item.price * qty)}
-              </span>
-              <span className="col-start-2">
+          {lines.map((l) => (
+            <li key={l.key} className="flex gap-2 py-3 text-sm">
+              <VegMark veg={l.veg} className="mt-0.5" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="flex justify-between gap-2">
+                  <span className="min-w-0 font-medium">{l.item.name}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {formatMoney(l.unitPrice * l.qty)}
+                  </span>
+                </p>
+                {choicesText(l) && <p>{choicesText(l)}</p>}
                 <Stepper
-                  qty={qty}
-                  onChange={(q) => setQty(item.id, q)}
-                  label={item.name}
+                  qty={l.qty}
+                  max={l.maxQty}
+                  onChange={(q) => setQty(l.key, q)}
+                  label={lineLabel(l)}
                 />
-              </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -381,7 +389,7 @@ export function CheckoutForm() {
           You won't be charged online.{" "}
           {delivery ? "Pay on delivery." : "Pay at the counter."}
         </p>
-        {!closed && (
+        {!closed && !blocked.length && (
           <>
             <div className="flex items-center gap-3 text-xs text-muted">
               <span className="h-px flex-1 bg-line" /> or{" "}
@@ -389,11 +397,7 @@ export function CheckoutForm() {
             </div>
             <WhatsAppOrderButton
               order={{
-                lines: lines.map(({ item, qty }) => ({
-                  name: item.name,
-                  qty,
-                  unitPrice: item.price,
-                })),
+                lines: whatsappLines(lines),
                 ...totals,
                 type: effectiveType,
                 table: effectiveTable.toUpperCase() || null,

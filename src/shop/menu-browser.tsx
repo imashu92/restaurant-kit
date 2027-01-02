@@ -2,32 +2,34 @@
 
 import { BRAND } from "@brand/config";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FaMagnifyingGlass, FaPlus } from "react-icons/fa6";
+import { FaMagnifyingGlass } from "react-icons/fa6";
 import { CATEGORIES } from "@brand/menu";
-import type { MenuItem } from "../lib/menu-types";
+import { withEveryCategory } from "../lib/categories";
+import { isSoldOut, startingPrice } from "../lib/choices";
+import type { Category, MenuItem } from "../lib/menu-types";
 import { DishImage } from "../ui/dish-art";
 import { Spice } from "../ui/spice";
 import { VegMark } from "../ui/veg-mark";
 import { formatMoney } from "../lib/money";
 import { flyToCart } from "../lib/fly-to-cart";
-import { useCart } from "./cart-context";
-import { Stepper } from "./cart-drawer";
+import { AddToCart } from "./add-to-cart";
 
 function MenuCard({
   item,
   soldOut,
+  vegOnly,
   priority,
 }: {
   item: MenuItem;
   soldOut: boolean;
+  vegOnly: boolean;
   priority: boolean;
 }) {
-  const { qtyOf, setQty, ready } = useCart();
   const photoRef = useRef<HTMLDivElement>(null);
-  const qty = ready ? qtyOf(item.id) : 0;
+  const { price, from } = startingPrice(item);
   return (
-    <li className={`card reveal group flex gap-4 rounded-3xl p-4`}>
-      <div className="min-w-0 flex-1">
+    <li className="card reveal group flex gap-4 rounded-3xl p-4">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <div className="flex items-center gap-2">
           <VegMark veg={item.veg} />
           {item.tag && (
@@ -42,9 +44,14 @@ function MenuCard({
         <p className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           {item.serves} <Spice level={item.spice} />
         </p>
-        <p className="mt-2 text-sm text-ink/75">{item.description}</p>
+        {item.description && (
+          <p className="mt-2 text-sm text-ink/75">{item.description}</p>
+        )}
         <p className="mt-2 text-lg font-bold tabular-nums">
-          {formatMoney(item.price)}
+          {from && (
+            <span className="text-sm font-medium text-muted">from </span>
+          )}
+          {formatMoney(price)}
         </p>
       </div>
       <div className="flex w-32 shrink-0 flex-col items-center gap-2 sm:w-36">
@@ -58,28 +65,13 @@ function MenuCard({
             <DishImage item={item} sizes="144px" priority={priority} />
           </div>
         </div>
-        {soldOut ? (
-          <span className="btn bg-canvas-dark text-muted">Sold out</span>
-        ) : qty > 0 ? (
-          <Stepper
-            qty={qty}
-            onChange={(q) => setQty(item.id, q)}
-            label={item.name}
-          />
-        ) : (
-          <button
-            type="button"
-            className="btn-outline w-full uppercase tracking-wide disabled:opacity-100"
-            // Until the saved cart is restored, adding could overwrite the quantity already in it.
-            disabled={!ready}
-            onClick={() => {
-              flyToCart(photoRef.current);
-              setQty(item.id, 1);
-            }}
-          >
-            Add <FaPlus size={10} aria-hidden />
-          </button>
-        )}
+        <AddToCart
+          item={item}
+          soldOut={soldOut}
+          vegOnly={vegOnly}
+          onAdd={() => flyToCart(photoRef.current)}
+          className="w-full uppercase tracking-wide"
+        />
       </div>
     </li>
   );
@@ -88,16 +80,19 @@ function MenuCard({
 /** The menu: search, category tabs that follow the page, and a card for every dish. */
 export function MenuBrowser({
   items,
-  soldOutIds,
+  soldOutIds = [],
+  categories = CATEGORIES,
 }: {
   /** The dishes, from `loadMenu`. */
   items: MenuItem[];
-  /** Ids of dishes that can't be ordered now. They stay visible. */
-  soldOutIds: string[];
+  /** From `loadMenu`, with the staff's changes. Left out: the ones in your `menu.ts`. */
+  categories?: Category[];
+  /** Only needed for dishes that don't come from `loadMenu`, which marks sold-out dishes itself. They stay visible. */
+  soldOutIds?: string[];
 }) {
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
-  const [active, setActive] = useState<string>(CATEGORIES[0].id);
+  const [active, setActive] = useState<string>(categories[0]?.id ?? "");
   const soldOut = useMemo(() => new Set(soldOutIds), [soldOutIds]);
 
   const filtered = useMemo(() => {
@@ -109,10 +104,12 @@ export function MenuBrowser({
     );
   }, [items, query, vegOnly]);
 
-  const sections = CATEGORIES.map((c) => ({
-    ...c,
-    items: filtered.filter((i) => i.category === c.id),
-  })).filter((c) => c.items.length > 0);
+  const sections = withEveryCategory(categories, items)
+    .map((c) => ({
+      ...c,
+      items: filtered.filter((i) => i.category === c.id),
+    }))
+    .filter((c) => c.items.length > 0);
 
   const sectionIds = sections.map((s) => s.id).join();
 
@@ -238,7 +235,8 @@ export function MenuBrowser({
               <MenuCard
                 key={item.id}
                 item={item}
-                soldOut={soldOut.has(item.id)}
+                soldOut={soldOut.has(item.id) || isSoldOut(item)}
+                vegOnly={vegOnly}
                 priority={si === 0 && ii < 2}
               />
             ))}

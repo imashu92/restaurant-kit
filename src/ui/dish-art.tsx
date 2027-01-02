@@ -46,7 +46,7 @@ export function DishImage({
   priority,
 }: {
   /** Uses its `image`, or draws its `art`. */
-  item: MenuItem;
+  item: Pick<MenuItem, "name" | "image" | "art">;
   /** How wide it is shown, so phones load a small photo: `96px`. */
   sizes: string;
   /** Loads the photo first. For the one big photo at the top of a page. */

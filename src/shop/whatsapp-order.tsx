@@ -7,18 +7,25 @@ import {
   whatsappOrderText,
   type WhatsappOrder,
 } from "../lib/whatsapp";
-import { useCart } from "./cart-context";
+import { choicesText } from "../lib/choices";
+import { useCart, type CartLine } from "./cart-context";
 
-/** The current cart as a WhatsApp order, or null while it is empty, still loading, or orders are closed. */
+/** Cart lines the way the message shows them. */
+export const whatsappLines = (lines: CartLine[]): WhatsappOrder["lines"] =>
+  lines.map((l) => ({
+    name: l.item.name,
+    details: choicesText(l),
+    qty: l.qty,
+    unitPrice: l.unitPrice,
+  }));
+
+/** The current cart as a WhatsApp order, or null while it can't be ordered: empty, still loading, closed, or a line has to go. */
 export function useCartWhatsappOrder(): WhatsappOrder | null {
-  const { ready, lines, totals, table, ordering } = useCart();
-  if (!ready || lines.length === 0 || ordering?.open === false) return null;
+  const { ready, lines, blocked, totals, table, ordering } = useCart();
+  if (!ready || !lines.length || blocked.length || ordering?.open === false)
+    return null;
   return {
-    lines: lines.map(({ item, qty }) => ({
-      name: item.name,
-      qty,
-      unitPrice: item.price,
-    })),
+    lines: whatsappLines(lines),
     ...totals,
     table,
     type: table ? "dine_in" : undefined,
