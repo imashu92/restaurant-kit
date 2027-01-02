@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaCamera, FaImage, FaPlus } from "react-icons/fa6";
 import { BRAND } from "@brand/config";
 import type { DishInput, EditorMenu, MenuChangeInput } from "../lib/menu-edit";
@@ -99,6 +99,7 @@ export function DishForm({
   menu,
   item,
   copy = false,
+  atPhoto = false,
   onChange,
   onCopy,
   onClose,
@@ -108,6 +109,8 @@ export function DishForm({
   item?: MenuItem;
   /** Starts a new dish that is like `item`. */
   copy?: boolean;
+  /** Opens at the picture instead of the top. */
+  atPhoto?: boolean;
   onChange: Change;
   onCopy: (item: MenuItem) => void;
   onClose: () => void;
@@ -124,6 +127,18 @@ export function DishForm({
     setDraft((d) => ({ ...d, ...change }));
   const changed = JSON.stringify(draft) !== JSON.stringify(start);
   useUnsaved(changed);
+  const picture = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const at = picture.current;
+    const body = at?.parentElement;
+    if (!atPhoto || !at || !body) return;
+    // Not scrollIntoView: that also moves the sheet itself, and its title and close button with it.
+    body.scrollTop +=
+      at.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
+    at.querySelector<HTMLElement>("[data-gallery]")?.focus({
+      preventScroll: true,
+    });
+  }, [atPhoto]);
 
   const leave = () =>
     (!changed || confirm("Close without saving your changes?")) && onClose();
@@ -332,16 +347,17 @@ export function DishForm({
             )}
           </fieldset>
 
-          <fieldset className="space-y-3">
+          <fieldset ref={picture} className="space-y-3">
             <legend className="text-sm font-medium">Picture</legend>
-            <div className="relative h-40 overflow-hidden rounded-xl">
+            {/* Square, as on the menu: staff see what gets cut off. */}
+            <div className="relative size-40 overflow-hidden rounded-xl">
               <DishImage
                 item={{
                   name: draft.name || "New dish",
                   image: image || undefined,
                   art: draft.art,
                 }}
-                sizes="448px"
+                sizes="160px"
               />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -363,6 +379,7 @@ export function DishForm({
                 <input
                   type="file"
                   accept="image/*"
+                  data-gallery
                   className="sr-only"
                   onChange={pick}
                 />

@@ -62,6 +62,9 @@ export const MENU: MenuItem[] = [
 
 ## Photos
 
+Staff see a small picture of each dish at `/owner/menu` and tap it to take or choose a photo. "Missing photos" lists the dishes that
+have none.
+
 The browser makes each photo small (at most 1200 pixels and 300 KB) before sending it, and your own database stores it. For this your
 site needs one file:
 
