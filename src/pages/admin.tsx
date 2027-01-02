@@ -8,9 +8,9 @@ import { ONLINE_PAYMENTS_ENABLED } from "../lib/payments";
 import { isFirebaseClientConfigured } from "../lib/firebase/config";
 import { isFirebaseAdminConfigured } from "../lib/firebase/admin";
 import { pushAvailable, realtimeEnabled } from "../lib/realtime";
+import { loadMenu } from "../lib/menu";
 import { getStore } from "../lib/store";
 import { expectedPasscode, getSecret } from "../lib/auth/session";
-import { MENU } from "@brand/menu";
 
 export const metadata = { title: "System" };
 
@@ -24,6 +24,7 @@ interface Check {
 export default async function AdminPage() {
   await requireRolePage("admin", "/admin");
   const store = getStore();
+  const menu = await loadMenu(store, { tolerant: true });
   const ch = notificationChannels();
   let storeError = "";
   let orderCount = 0;
@@ -135,7 +136,7 @@ export default async function AdminPage() {
     ],
     ["Commit", process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local"],
     ["Site URL", process.env.NEXT_PUBLIC_SITE_URL ?? "(not set)"],
-    ["Menu items", String(MENU.length)],
+    ["Menu items", String(menu.items.length)],
     ["Orders found (sample of 5)", String(orderCount)],
     [`${BRAND.region.tax.name} rate`, `${(TAX_RATE * 100).toFixed(1)}%`],
   ];

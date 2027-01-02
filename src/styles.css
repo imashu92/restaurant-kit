@@ -200,8 +200,8 @@
   }
 }
 
-/* Cart: bottom sheet on phones, side panel on larger screens. A <dialog>, so focus stays inside while it is open. */
-.cart-sheet {
+/* ui/sheet.tsx: from the bottom on phones, a side panel on larger screens. A <dialog>, so focus stays inside. */
+.sheet {
   inset: auto 0 0;
   width: 100%;
   max-width: none;
@@ -215,21 +215,21 @@
     overlay 0.4s allow-discrete,
     display 0.4s allow-discrete;
 }
-.cart-sheet::backdrop {
+.sheet::backdrop {
   background: transparent;
   transition:
     background 0.4s,
     overlay 0.4s allow-discrete,
     display 0.4s allow-discrete;
 }
-.cart-sheet[open] {
+.sheet[open] {
   translate: 0 0;
 }
-.cart-sheet[open]::backdrop {
+.sheet[open]::backdrop {
   background: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
 @media (min-width: 40rem) {
-  .cart-sheet {
+  .sheet {
     inset: 0 0 0 auto;
     width: 28rem;
     height: 100dvh;
@@ -238,20 +238,20 @@
   }
 }
 @starting-style {
-  .cart-sheet[open] {
+  .sheet[open] {
     translate: 0 100%;
   }
-  .cart-sheet[open]::backdrop {
+  .sheet[open]::backdrop {
     background: transparent;
   }
   @media (min-width: 40rem) {
-    .cart-sheet[open] {
+    .sheet[open] {
       translate: 100% 0;
     }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cart-sheet::backdrop {
+  .sheet::backdrop {
     transition: none;
   }
 }

@@ -7,6 +7,7 @@ import { useCustomerLive } from "../live/customer-live";
 import { PushButton } from "../live/push-button";
 import { CookingPot, type CookingPotState } from "../ui/cooking-pot";
 import { BRAND, RESTAURANT } from "@brand/config";
+import { choicesText } from "../lib/choices";
 import { formatMoney } from "../lib/money";
 import { deliveryStatus, joinParts, orderSummary } from "../lib/order-copy";
 import { rememberOrder } from "../lib/my-orders";
@@ -218,10 +219,13 @@ export function OrderTracker({
       <div className="card space-y-3 p-5">
         <h2 className="font-display text-xl">Your order</h2>
         <ul className="divide-y divide-line text-sm">
-          {order.lines.map((l) => (
-            <li key={l.itemId} className="flex justify-between py-2">
+          {order.lines.map((l, i) => (
+            <li key={i} className="flex justify-between gap-3 py-2">
               <span>
                 {l.qty} × {l.name}
+                {choicesText(l) && (
+                  <span className="block text-muted">{choicesText(l)}</span>
+                )}
               </span>
               <span className="tabular-nums">
                 {formatMoney(l.unitPrice * l.qty)}

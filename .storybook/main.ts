@@ -13,10 +13,16 @@ const config: StorybookConfig = {
       order: [
         "Start here",
         "Guides",
-        ["Start your site", "Make a theme", "Add a country", "Go live"],
+        [
+          "Start your site",
+          "Build your menu",
+          "Make a theme",
+          "Add a country",
+          "Go live",
+        ],
         "Foundations",
         "Shop",
-        ["Menu", "Cart", "Checkout", "Order tracker"],
+        ["Menu", "Sizes and choices", "Cart", "Checkout", "Order tracker"],
         "Staff",
         ["Order board", "Pause orders", "Menu editor"],
         "UI",

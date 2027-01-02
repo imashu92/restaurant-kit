@@ -47,19 +47,27 @@ export const WhileClosed = ({ children }: { children: React.ReactNode }) => (
 /** Puts dishes in the cart before showing the component. */
 export function WithCart({
   items,
+  pizza = false,
   table = null,
   open = false,
   children,
 }: {
   items: Record<string, number>;
+  /** Adds a dish with choices too. */
+  pizza?: boolean;
   table?: string | null;
   open?: boolean;
   children: React.ReactNode;
 }) {
-  const { ready, setQty, setTable, setDrawerOpen } = useCart();
+  const { ready, add, setQty, setTable, setDrawerOpen } = useCart();
   useEffect(() => {
     if (!ready) return;
     for (const [id, qty] of Object.entries(items)) setQty(id, qty);
+    if (pizza)
+      add("your-pizza", {
+        size: "large",
+        options: ["crust/thin", "toppings/pepperoni"],
+      });
     setTable(table);
     setDrawerOpen(open);
     // Once is enough: after that the visitor changes the cart.

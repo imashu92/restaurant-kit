@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  lineKey,
+  priceLine,
+  type LineChoices,
+  type Selection,
+} from "./choices";
 import type { BrandSettings } from "./brand";
 import type { MenuItem } from "./menu-types";
 import { BRAND, TAX_RATE } from "@brand/config";
@@ -18,10 +24,12 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_TYPES = ["dine_in", "takeaway", "delivery"] as const;
 export type OrderType = (typeof ORDER_TYPES)[number];
 
-export interface OrderLine {
+export interface OrderLine extends LineChoices {
   itemId: string;
   name: string;
+  /** False when the dish or anything picked with it is non-veg. */
   veg: boolean;
+  /** With the size and the extras. */
   unitPrice: number;
   qty: number;
 }
@@ -126,10 +134,13 @@ export const createOrderSchema = (
           z.object({
             itemId: z.string().max(64),
             qty: z.number().int().min(1).max(brand.maxQty),
+            size: z.string().max(64).optional(),
+            /** `optionKey`s from lib/choices. */
+            options: z.array(z.string().max(130)).max(60).optional(),
           }),
         )
         .min(1, "Your cart is empty")
-        .max(30),
+        .max(60, "That is too many different dishes for one order"),
     })
     // Guests at a table can be found by their table number, so only they may stay anonymous.
     .refine((v) => v.type === "dine_in" || v.name.length >= 2, {
@@ -165,7 +176,7 @@ export class OrderError extends Error {
 
 /**
  * Builds the order lines and totals on the server from the effective menu — client-sent
- * prices are never trusted. Throws OrderError for unknown or sold-out items.
+ * prices are never trusted. Throws OrderError for anything unknown or sold out, and for choices that are missing or not allowed.
  */
 export function buildOrderLines(
   items: CreateOrderInput["items"],
@@ -173,24 +184,33 @@ export function buildOrderLines(
   soldOut: ReadonlySet<string>,
   maxQty = BRAND.maxQty,
 ): { lines: OrderLine[]; subtotal: number; tax: number; total: number } {
-  const merged = new Map<string, number>();
-  for (const { itemId, qty } of items)
-    merged.set(itemId, Math.min((merged.get(itemId) ?? 0) + qty, maxQty));
+  const merged = new Map<string, Selection & { itemId: string; qty: number }>();
+  for (const line of items) {
+    const key = lineKey(line.itemId, line);
+    const qty = (merged.get(key)?.qty ?? 0) + line.qty;
+    merged.set(key, { ...line, qty });
+  }
 
   const lines: OrderLine[] = [];
-  for (const [itemId, qty] of merged) {
+  const perDish = new Map<string, number>();
+  for (const { itemId, qty, ...selection } of merged.values()) {
     const item = menu.get(itemId);
     if (!item)
       throw new OrderError("An item in your cart is no longer on the menu.");
     if (soldOut.has(itemId))
       throw new OrderError(`${item.name} is sold out right now.`);
-    lines.push({
-      itemId,
-      name: item.name,
-      veg: item.veg,
-      unitPrice: item.price,
-      qty,
-    });
+    const { problem, ...priced } = priceLine(item, selection);
+    if (problem)
+      throw new OrderError(
+        problem.missing ? `${item.name}: ${problem.message}.` : problem.message,
+      );
+    const count = (perDish.get(itemId) ?? 0) + qty;
+    perDish.set(itemId, count);
+    if (count > maxQty)
+      throw new OrderError(
+        `One order can have at most ${maxQty} of ${item.name}.`,
+      );
+    lines.push({ itemId, name: item.name, ...priced, qty });
   }
   return { lines, ...computeTotals(lines, TAX_RATE) };
 }

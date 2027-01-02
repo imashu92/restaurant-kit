@@ -29,9 +29,13 @@ import { page, WithCart } from "../helpers";
  * ```tsx
  * import { useCart } from "restaurant-kit/shop/cart-context";
  *
- * const { lines, count, totals, canOrder, setQty, setDrawerOpen } = useCart();
- * setQty("margherita", 2);
+ * const { lines, blocked, count, totals, canOrder, add, setQty } = useCart();
+ * add("your-pizza", { size: "large", options: ["crust/thin"] });
+ * setQty(lines[0].key, 2);
  * ```
+ *
+ * The same dish with other choices is a line of its own. `blocked` holds lines that were sold out or removed since: the cart asks
+ * the customer to take them out.
  *
  * The prices here are for show. The server works out every order again from its own menu.
  */
@@ -58,7 +62,17 @@ export const Bar: Story = {
 
 export const Drawer: Story = {
   render: () => (
-    <WithCart items={{ margherita: 1, "iced-tea": 2 }} open>
+    <WithCart items={{ margherita: 1, "iced-tea": 2 }} pizza open>
+      <p className="p-4">Your page</p>
+      <CartDrawer />
+    </WithCart>
+  ),
+};
+
+/** A dish was taken off the menu after the customer put it in the cart. */
+export const SomethingChanged: Story = {
+  render: () => (
+    <WithCart items={{ margherita: 1, "last-week-special": 1 }} open>
       <p className="p-4">Your page</p>
       <CartDrawer />
     </WithCart>

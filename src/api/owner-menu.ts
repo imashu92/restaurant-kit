@@ -1,49 +1,38 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { MENU_BY_ID } from "@brand/menu";
 import { requireRoleApi } from "../lib/auth/server";
-import { MenuOverrideSchema } from "../lib/menu";
+import { loadMenu } from "../lib/menu";
+import {
+  changeMenu,
+  MenuChangeSchema,
+  MenuEditError,
+  toEditorMenu,
+} from "../lib/menu-edit";
 import { getStore } from "../lib/store";
 
-const Body = z.object({
-  itemId: z.string().max(64),
-  soldOut: z.boolean().optional(),
-  /** Save name/description/price edits. Only the fields sent are overridden. */
-  edit: MenuOverrideSchema.optional(),
-  /** Restore this dish to the defaults in code. */
-  reset: z.boolean().optional(),
-});
-
+/** One change to the menu (see `MenuChangeSchema`). Answers with the menu as it is now. */
 export async function PATCH(req: Request) {
   const auth = await requireRoleApi("owner");
   if (auth instanceof NextResponse) return auth;
-  const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success || !MENU_BY_ID.has(parsed.data.itemId)) {
-    const msg = parsed.success
-      ? "Unknown dish"
-      : parsed.error.issues[0]?.message;
-    return NextResponse.json(
-      { error: msg ?? "Invalid request" },
-      { status: 400 },
+  const refuse = (error: string, status: number) =>
+    NextResponse.json({ error }, { status });
+  const parsed = MenuChangeSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    // An unknown action means this page is older than the site: staff leave it open for days.
+    return refuse(
+      issue?.path[0] === "action"
+        ? "This page is out of date. Reload it and try again."
+        : (issue?.message ?? "Invalid request"),
+      400,
     );
   }
-  const { itemId, soldOut, edit, reset } = parsed.data;
   const store = getStore();
-
-  if (soldOut !== undefined) await store.setSoldOut(itemId, soldOut);
-  if (reset) await store.setMenuOverride(itemId, null);
-  else if (edit) {
-    // Drop values identical to the default so "edited" only shows real changes.
-    const base = MENU_BY_ID.get(itemId)!;
-    const clean = Object.fromEntries(
-      Object.entries(edit).filter(
-        ([k, v]) => v !== undefined && v !== base[k as keyof typeof base],
-      ),
-    );
-    await store.setMenuOverride(
-      itemId,
-      Object.keys(clean).length ? clean : null,
-    );
+  try {
+    await changeMenu(store, parsed.data);
+    return NextResponse.json({ menu: toEditorMenu(await loadMenu(store)) });
+  } catch (e) {
+    if (e instanceof MenuEditError) return refuse(e.message, 409);
+    console.error("[menu] change failed", e);
+    return refuse("Could not save. Please try again.", 500);
   }
-  return NextResponse.json({ ok: true });
 }

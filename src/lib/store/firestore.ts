@@ -1,5 +1,10 @@
 import "server-only";
-import { FieldPath, FieldValue, type Query } from "firebase-admin/firestore";
+import {
+  FieldPath,
+  FieldValue,
+  type DocumentReference,
+  type Query,
+} from "firebase-admin/firestore";
 import { adminDb } from "../firebase/admin";
 import {
   fromDocs,
@@ -8,9 +13,10 @@ import {
   type PrivateOrderDoc,
   type PublicOrderDoc,
 } from "../firebase/convert";
-import type { MenuOverride, MenuOverrides } from "../menu";
+import type { MenuOverride, MenuOverrides, MenuSetup } from "../menu";
 import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
+import type { Photo } from "../photo";
 import type { PushStore, Store } from "./types";
 
 /**
@@ -24,7 +30,24 @@ export function createFirestoreStore(): Store {
   const orders = () => db.collection("orders");
   const priv = () => db.collection("orderPrivate");
   const soldOutRef = () => db.doc("menu/soldOut");
+  /**
+   * Replaces one entry of a map wholesale (a plain merge would keep stale sub-fields), or deletes it. `update` because
+   * `mergeFields` fails for ids with a dot; it needs the document to exist.
+   */
+  const setEntry = (
+    ref: DocumentReference,
+    map: string,
+    id: string,
+    value: object | null,
+  ) =>
+    db
+      .batch()
+      .set(ref, {}, { merge: true })
+      .update(ref, new FieldPath(map, id), value ?? FieldValue.delete())
+      .commit();
   const overridesRef = () => db.doc("menu/overrides");
+  const setupRef = () => db.doc("menu/setup");
+  const photoRef = (id: string) => db.collection("menuPhotos").doc(id);
   const orderingRef = () => db.doc("meta/ordering");
   const staffPushRef = () => db.doc("meta/staffPush");
 
@@ -142,11 +165,35 @@ export function createFirestoreStore(): Store {
     },
 
     async setMenuOverride(itemId, override: MenuOverride | null) {
-      // mergeFields replaces just this dish's entry wholesale (a plain merge would keep stale sub-fields).
-      await overridesRef().set(
-        { items: { [itemId]: override ?? FieldValue.delete() } },
-        { mergeFields: [new FieldPath("items", itemId)] },
-      );
+      await setEntry(overridesRef(), "items", itemId, override);
+    },
+
+    async getMenuSetup() {
+      const snap = await setupRef().get();
+      return { lists: {}, ...(snap.data() as Partial<MenuSetup> | undefined) };
+    },
+
+    async saveMenuSetup(part) {
+      await setupRef().set(part, { mergeFields: Object.keys(part) });
+    },
+
+    async saveChoiceList(id, list) {
+      await setEntry(setupRef(), "lists", id, list);
+    },
+
+    async getPhoto(id) {
+      const snap = await photoRef(id).get();
+      return snap.exists
+        ? { type: snap.get("type") as Photo["type"], data: snap.get("data") }
+        : null;
+    },
+
+    async savePhoto(id, { type, data }) {
+      await photoRef(id).set({ type, data: Buffer.from(data) });
+    },
+
+    async deletePhoto(id) {
+      await photoRef(id).delete();
     },
 
     async getOrderingOverride() {

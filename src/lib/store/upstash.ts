@@ -1,6 +1,7 @@
-import type { MenuOverrides } from "../menu";
+import type { MenuOverrides, MenuSetup } from "../menu";
 import type { OrderingOverride } from "../opening";
 import type { Order } from "../orders";
+import type { Photo } from "../photo";
 import type { Store } from "./types";
 
 /**
@@ -37,6 +38,9 @@ const SEQ_KEY = "orders:seq";
 const SOLD_OUT_KEY = "menu:soldout";
 const ORDERING_KEY = "ordering:override";
 const OVERRIDES_KEY = "menu:overrides"; // hash: itemId -> JSON override
+const SETUP_KEY = "menu:setup"; // hash: "categories", "order" or "list:<id>" -> JSON
+const LIST_FIELD = "list:";
+const PHOTO_KEY = (id: string) => `menu:photo:${id}`;
 
 export function createUpstashStore(url: string, token: string): Store {
   const db = makeClient(url, token);
@@ -50,6 +54,19 @@ export function createUpstashStore(url: string, token: string): Store {
     return raws
       .filter((r): r is string => !!r)
       .map((r) => JSON.parse(r) as Order);
+  }
+  /** A hash whose values are JSON. HGETALL returns a flat [field, value, field, value, ...] array over REST. */
+  async function jsonHash(key: string): Promise<[string, unknown][]> {
+    const flat = (await db.one(["HGETALL", key])) as string[];
+    const out: [string, unknown][] = [];
+    for (let i = 0; i + 1 < flat.length; i += 2) {
+      try {
+        out.push([flat[i], JSON.parse(flat[i + 1])]);
+      } catch {
+        /* skip a corrupted entry rather than break the whole menu */
+      }
+    }
+    return out;
   }
   return {
     kind: "upstash",
@@ -97,17 +114,7 @@ export function createUpstashStore(url: string, token: string): Store {
       await db.one([soldOut ? "SADD" : "SREM", SOLD_OUT_KEY, itemId]);
     },
     async getMenuOverrides() {
-      // HGETALL returns a flat [field, value, field, value, ...] array over REST.
-      const flat = (await db.one(["HGETALL", OVERRIDES_KEY])) as string[];
-      const out: MenuOverrides = {};
-      for (let i = 0; i + 1 < flat.length; i += 2) {
-        try {
-          out[flat[i]] = JSON.parse(flat[i + 1]);
-        } catch {
-          /* skip a corrupted entry rather than break the whole menu */
-        }
-      }
-      return out;
+      return Object.fromEntries(await jsonHash(OVERRIDES_KEY)) as MenuOverrides;
     },
     async setMenuOverride(itemId, override) {
       await db.one(
@@ -115,6 +122,42 @@ export function createUpstashStore(url: string, token: string): Store {
           ? ["HSET", OVERRIDES_KEY, itemId, JSON.stringify(override)]
           : ["HDEL", OVERRIDES_KEY, itemId],
       );
+    },
+    async getMenuSetup() {
+      const setup: MenuSetup = { lists: {} };
+      for (const [field, value] of await jsonHash(SETUP_KEY))
+        if (field.startsWith(LIST_FIELD))
+          setup.lists[field.slice(LIST_FIELD.length)] =
+            value as MenuSetup["lists"][string];
+        else Object.assign(setup, { [field]: value });
+      return setup;
+    },
+    async saveMenuSetup(part) {
+      const fields = Object.entries(part);
+      await db.one([
+        "HSET",
+        SETUP_KEY,
+        ...fields.flatMap(([k, v]) => [k, JSON.stringify(v)]),
+      ]);
+    },
+    async saveChoiceList(id, list) {
+      await db.one(["HSET", SETUP_KEY, LIST_FIELD + id, JSON.stringify(list)]);
+    },
+    async getPhoto(id) {
+      const raw = (await db.one(["GET", PHOTO_KEY(id)])) as string | null;
+      if (!raw) return null;
+      const [type, data] = raw.split(",");
+      return {
+        type: type as Photo["type"],
+        data: Buffer.from(data, "base64"),
+      };
+    },
+    async savePhoto(id, { type, data }) {
+      const text = `${type},${Buffer.from(data).toString("base64")}`;
+      await db.one(["SET", PHOTO_KEY(id), text]);
+    },
+    async deletePhoto(id) {
+      await db.one(["DEL", PHOTO_KEY(id)]);
     },
     async getOrderingOverride() {
       const raw = (await db.one(["GET", ORDERING_KEY])) as string | null;

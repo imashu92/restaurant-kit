@@ -6,7 +6,10 @@ import type { Store } from "./types";
 
 export type { Store } from "./types";
 
-const g = globalThis as unknown as { __firestoreStore?: Store };
+const g = globalThis as unknown as {
+  __firestoreStore?: Store;
+  __upstashStore?: Store;
+};
 
 /**
  * Backend selection (first match wins):
@@ -34,7 +37,8 @@ export function getStore(): Store {
     }
   }
   if (upstashUrl && upstashToken)
-    return createUpstashStore(upstashUrl, upstashToken);
+    // One object, so `cache` in lib/menu.ts can tell that two reads are the same.
+    return (g.__upstashStore ??= createUpstashStore(upstashUrl, upstashToken));
   return memoryStore;
 }
 

@@ -9,12 +9,12 @@ import { RESTAURANT } from "@/brand/config";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-// Sold-out changes during service, so render per request.
+// Staff change the menu during service, so render per request.
 export const dynamic = "force-dynamic";
 
 /** The home page is yours: change everything here. The rest of the site comes from the kit. */
 export default async function HomePage() {
-  const { items, soldOut } = await loadMenu(getStore(), { tolerant: true });
+  const { items, categories } = await loadMenu(getStore(), { tolerant: true });
   return (
     <main className="mx-auto max-w-5xl px-4">
       <Suspense>
@@ -30,7 +30,7 @@ export default async function HomePage() {
           <InstallButton />
         </div>
       </section>
-      <MenuBrowser items={items} soldOutIds={[...soldOut]} />
+      <MenuBrowser items={items} categories={categories} />
     </main>
   );
 }

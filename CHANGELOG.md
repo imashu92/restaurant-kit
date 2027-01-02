@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0
+
+Dishes can have sizes and choices, and staff can run the whole menu from a phone. A site that changes nothing shows the same menu as
+before. **After updating, each site needs two small changes:**
+
+- Add `src/app/menu-photos/[id]/route.ts`: `export { GET } from "restaurant-kit/api/menu-photo";`. Without it, photos that staff add
+  don't show.
+- Pass the categories to the menu: `const { items, categories } = await loadMenu(...)`, then
+  `<MenuBrowser items={items} categories={categories} />`. Without it, categories that staff add show under "More dishes".
+
+New ([guide](docs/guides/build-your-menu.md)):
+
+- `sizes` and `choices` on a dish. Customers pick them in a sheet; the order board, tracker and messages show them.
+- Staff add, copy, move and remove dishes, and edit sizes, choices, categories and photos.
+- `AddToCart` (`restaurant-kit/shop/add-to-cart`): the button on a dish, for your own menu layouts.
+- `Sheet` (`restaurant-kit/ui/sheet`): a panel from the bottom of a phone.
+- If the database can't be reached, customers see the last menu that loaded instead of the one in `menu.ts`.
+
+Changed, for sites with their own components:
+
+- In the cart, each line has a `key`, `unitPrice` and `veg`. Use these instead of `item.price` and `item.veg`, and pass the `key` to
+  `setQty`. `blocked` holds lines that can't be ordered any more; `canOrder` is false until they are gone.
+- Carts on customers' phones move over by themselves. Going back to 0.4 empties them; orders are not affected.
+- `MenuManager` takes one prop, `menu`. `applyOverrides` and `MenuOverrideSchema` are gone; use `loadMenu`.
+- The `cart-sheet` style is now `sheet`.
+- `Store` has new methods for anyone with their own storage: `getMenuSetup`, `saveMenuSetup`, `saveChoiceList`, `getPhoto`,
+  `savePhoto` and `deletePhoto`.
+
+Fixed:
+
+- With `vegMarks: false`, the dishes in the checkout summary were out of line.
+- An order with too many of one dish, split over several entries, is refused. It used to be cut to the limit silently.
+- A very long word in a dish's name no longer makes the page wider than a phone.
+
 ## 0.4.1
 
 Mostly documentation: every component has its own Storybook page with its options and code to copy, and there are guides for
