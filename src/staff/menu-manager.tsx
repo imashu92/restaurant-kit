@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import {
   choiceRule,
+  isSoldOut,
   optionSoldOutKey,
   sizeSoldOutKey,
   startingPrice,
@@ -20,6 +21,8 @@ import { AvailableSwitch, dishes, MoveButtons } from "./form-parts";
 
 const TABS = ["Dishes", "Choices", "Categories"] as const;
 const OFFLINE = "Could not save. Check your connection and try again.";
+const SIGNED_OUT =
+  "You have been signed out. Sign in again in another tab, then save here.";
 
 type Form =
   | { kind: "dish"; item?: MenuItem; copy?: boolean }
@@ -41,37 +44,47 @@ export function MenuManager({
   const [saved, setSaved] = useState("");
   /** Switches that were tapped and aren't saved yet. */
   const [pending, setPending] = useState<Record<string, boolean>>({});
-  const sent = useRef(0);
-  const shown = useRef(0);
+  const [unsavedCategories, setUnsavedCategories] = useState(false);
+  /** The latest tap on each switch. */
+  const taps = useRef<Record<string, object>>({});
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  async function change(body: MenuChangeInput, done: string) {
+  /** One after the other: sent together, an earlier change could reach the server last and win. */
+  function change(body: MenuChangeInput, done: string) {
+    const result = queue.current.then(() => send(body, done));
+    queue.current = result;
+    return result;
+  }
+
+  async function send(body: MenuChangeInput, done: string) {
     setError("");
     setSaved("");
-    const number = ++sent.current;
     const res = await fetch("/api/owner/menu", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      // Long enough for a photo on a slow connection.
+      signal: AbortSignal.timeout(45_000),
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
+    if (res?.status === 401) return SIGNED_OUT;
     if (!res?.ok || !data?.menu) return (data?.error as string) ?? OFFLINE;
-    // Answers can arrive out of order: never go back to an older menu.
-    if (number > shown.current) {
-      shown.current = number;
-      setMenu(data.menu);
-    }
+    setMenu(data.menu);
     setSaved(done);
     return null;
   }
 
   async function setSoldOut(key: string, soldOut: boolean) {
+    const tap = (taps.current[key] = {});
     setPending((p) => ({ ...p, [key]: soldOut }));
     const problem = await change({ action: "soldOut", key, soldOut }, "");
-    setPending((p) => {
-      const next = { ...p };
-      delete next[key];
-      return next;
-    });
+    // Tapped again meanwhile: keep showing that.
+    if (taps.current[key] === tap)
+      setPending((p) => {
+        const next = { ...p };
+        delete next[key];
+        return next;
+      });
     if (problem) setError(problem);
   }
 
@@ -106,6 +119,11 @@ export function MenuManager({
             aria-selected={tab === t}
             className={tab === t ? "btn-primary !px-4" : "btn-outline !px-4"}
             onClick={() => {
+              const unsaved =
+                unsavedCategories ||
+                order?.some((id, n) => id !== menu.items[n]?.id);
+              if (unsaved && !confirm("Leave without saving your changes?"))
+                return;
               setTab(t);
               setOrder(null);
               setSaved("");
@@ -201,7 +219,7 @@ export function MenuManager({
                       <li key={i.id} className="p-3.5">
                         <div className="flex flex-wrap items-center gap-3">
                           <VegMark veg={i.veg} />
-                          <span className="min-w-0 flex-1 basis-40">
+                          <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <span className="block font-medium">
                               {i.name}
                               {menu.edited.includes(i.id) && (
@@ -214,6 +232,12 @@ export function MenuManager({
                               {from && "from "}
                               {formatMoney(price)}
                             </span>
+                            {!i.soldOut && isSoldOut(i) && (
+                              <span className="block text-sm text-primary">
+                                Customers see it as sold out: something it needs
+                                has run out.
+                              </span>
+                            )}
                           </span>
                           {order ? (
                             <MoveButtons
@@ -374,6 +398,7 @@ export function MenuManager({
           key={JSON.stringify(menu.categories)}
           menu={menu}
           onChange={change}
+          onDraft={setUnsavedCategories}
         />
       )}
 

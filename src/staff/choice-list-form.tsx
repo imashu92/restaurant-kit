@@ -15,6 +15,7 @@ import {
   Problem,
   RemoveButton,
   replaceAt,
+  useUnsaved,
 } from "./form-parts";
 
 interface OptionDraft {
@@ -58,6 +59,7 @@ export function ChoiceListForm({
   const setOption = (i: number, change: Partial<OptionDraft>) =>
     set({ options: replaceAt(draft.options, i, change) });
   const changed = JSON.stringify(draft) !== JSON.stringify(start);
+  useUnsaved(changed);
 
   async function run(...args: Parameters<Change>) {
     setBusy(true);
@@ -203,14 +205,12 @@ export function ChoiceListForm({
                     }
                   />
                 </div>
-                {BRAND.vegMarks !== false && (
-                  <Check
-                    checked={o.veg}
-                    onChange={(e) => setOption(i, { veg: e.target.checked })}
-                  >
-                    Veg
-                  </Check>
-                )}
+                <Check
+                  checked={o.veg}
+                  onChange={(e) => setOption(i, { veg: e.target.checked })}
+                >
+                  Veg
+                </Check>
               </div>
             ))}
             <button

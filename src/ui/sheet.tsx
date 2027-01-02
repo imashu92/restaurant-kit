@@ -1,7 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { FaXmark } from "react-icons/fa6";
+
+/**
+ * People double-tap. The second tap would hit whatever was under the button that closed the sheet, such as a link, so a click in
+ * the same place within half a second does nothing.
+ */
+function ignoreSecondTap({ x, y }: { x: number; y: number }) {
+  const stop = (e: MouseEvent) => {
+    // Clicks from the keyboard have no place and no count.
+    if (!e.detail || Math.hypot(e.clientX - x, e.clientY - y) > 30) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  addEventListener("click", stop, true);
+  setTimeout(() => removeEventListener("click", stop, true), 500);
+}
 
 /**
  * A panel over the page: from the bottom on phones, from the side on larger screens. Closes with the button, Escape or a tap
@@ -25,9 +40,11 @@ export function Sheet({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const lastTap = useRef<{ x: number; y: number; at: number }>(null);
 
   // The native dialog traps focus, closes on Escape and hands focus back; CSS animates it both ways.
-  useEffect(() => {
+  // A layout effect, because it can only hand focus back while it is still on the page.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
     dialog.showModal();
@@ -35,6 +52,8 @@ export function Sheet({
     return () => {
       dialog.close();
       document.body.style.overflow = "";
+      const tap = lastTap.current;
+      if (tap && Date.now() - tap.at < 500) ignoreSecondTap(tap);
     };
   }, [open]);
 
@@ -43,6 +62,10 @@ export function Sheet({
       ref={ref}
       aria-label={label}
       className="sheet bg-canvas text-ink shadow-2xl"
+      onClickCapture={(e) => {
+        if (e.detail)
+          lastTap.current = { x: e.clientX, y: e.clientY, at: Date.now() };
+      }}
       onCancel={(e) => {
         // A file field inside sends its own "cancel" up here when no file is picked.
         if (e.target !== e.currentTarget) return;
@@ -54,7 +77,7 @@ export function Sheet({
     >
       <div className="flex max-h-[88dvh] flex-col overflow-y-auto sm:h-full sm:max-h-none">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="min-w-0 font-display text-2xl leading-tight">
+          <h2 className="min-w-0 font-display text-2xl leading-tight wrap-anywhere">
             {title}
           </h2>
           <button

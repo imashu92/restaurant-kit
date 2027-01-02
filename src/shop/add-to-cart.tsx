@@ -31,18 +31,20 @@ export function AddToCart({
   /** Added to the "Add" button. */
   className?: string;
 }) {
-  const { ready, qtyOf, add, setQty, setDrawerOpen } = useCart();
+  const { ready, lines, qtyOf, add, setQty, setDrawerOpen } = useCart();
   // Counts up each time the sheet opens, so it starts empty. 0: never opened, so not on the page.
   const [visit, setVisit] = useState(0);
   const [open, setOpen] = useState(false);
   const qty = ready ? qtyOf(item.id) : 0;
   const choices = hasChoices(item);
+  // Anything else in the cart was put there when the dish still had choices. Only the cart can change that.
+  const plain = !choices && lines.find((l) => l.key === item.id)?.qty === qty;
 
   if (soldOut || isSoldOut(item))
     return (
       <span className="btn shrink-0 bg-canvas-dark text-muted">Sold out</span>
     );
-  if (qty > 0 && !choices)
+  if (qty > 0 && plain)
     return (
       <Stepper
         qty={qty}
@@ -72,7 +74,7 @@ export function AddToCart({
       >
         Add <FaPlus size={10} aria-hidden />
       </button>
-      {choices && qty > 0 && (
+      {qty > 0 && (
         <button
           type="button"
           className="tap justify-center text-sm font-semibold text-muted"

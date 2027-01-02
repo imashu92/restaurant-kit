@@ -30,7 +30,7 @@ export const hasChoices = (item: MenuItem) =>
 /** The same dish with the same choices has the same key, whatever order they were picked in. A plain dish uses its id. */
 export function lineKey(itemId: string, { size, options }: Selection = {}) {
   if (!size && !options?.length) return itemId;
-  return [itemId, size ?? "", ...[...(options ?? [])].sort()].join("|");
+  return [itemId, size ?? "", ...[...new Set(options)].sort()].join("|");
 }
 
 const available = (list: ChoiceList) => list.options.filter((o) => !o.soldOut);
@@ -41,34 +41,41 @@ export const isSoldOut = (item: MenuItem) =>
   (!!item.sizes?.length && item.sizes.every((s) => s.soldOut)) ||
   (item.choices ?? []).some((list) => available(list).length < list.min);
 
-/** The least a customer can pay for the dish, and whether their choices can make it more than that. */
-export function startingPrice(item: MenuItem): {
+/** The least a customer can pay for the dish, after what they picked so far, and whether what they still have to pick can make it more. */
+export function startingPrice(
+  item: MenuItem,
+  { size, options = [] }: Selection = {},
+): {
   price: number;
   from: boolean;
 } {
   const range = (prices: number[], take: number) => {
     const sorted = [...prices].sort((a, b) => a - b);
     const sum = (list: number[]) => list.reduce((n, p) => n + p, 0);
-    return [sum(sorted.slice(0, take)), sum(sorted.slice(-take))];
+    return [sum(sorted.slice(0, take)), sum(sorted.reverse().slice(0, take))];
   };
   const usable = <T extends { soldOut?: boolean }>(all: T[]) => {
     const left = all.filter((x) => !x.soldOut);
     return left.length ? left : all;
   };
+  const picked = item.sizes?.find((s) => s.id === size);
   let [low, high] = item.sizes?.length
     ? range(
-        usable(item.sizes).map((s) => s.price),
+        (picked ? [picked] : usable(item.sizes)).map((s) => s.price),
         1,
       )
     : [item.price, item.price];
   for (const list of item.choices ?? []) {
-    if (!list.min) continue;
+    const isPicked = (o: { id: string }) =>
+      options.includes(optionKey(list.id, o.id));
+    const chosen = list.options.filter(isPicked);
     const [least, most] = range(
-      usable(list.options).map((o) => o.price),
-      list.min,
+      usable(list.options.filter((o) => !isPicked(o))).map((o) => o.price),
+      Math.max(0, list.min - chosen.length),
     );
-    low += least;
-    high += most;
+    const extra = chosen.reduce((n, o) => n + o.price, 0);
+    low += extra + least;
+    high += extra + most;
   }
   return { price: low, from: high > low };
 }

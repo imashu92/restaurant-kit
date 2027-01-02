@@ -69,10 +69,8 @@ export function ChoiceSheet({
   const [options, setOptions] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
 
-  const start = startingPrice(item);
-  const line = priceLine(item, { size, options });
-  const { problem } = line;
-  const sizePending = !!item.sizes?.length && !size;
+  const { problem } = priceLine(item, { size, options });
+  const { price, from } = startingPrice(item, { size, options });
 
   function toggle(list: ChoiceList, key: string, on: boolean) {
     setOptions((all) => {
@@ -127,9 +125,11 @@ export function ChoiceSheet({
           )}
           {item.choices?.map((list) => {
             const veg = list.options.filter((o) => o.veg);
-            // A required list with too few veg options is shown whole: hiding them would make the dish impossible to order.
+            // A required list with too few veg options left is shown whole: hiding them would make the dish impossible to order.
             const shown =
-              vegOnly && veg.length >= list.min ? veg : list.options;
+              vegOnly && veg.filter((o) => !o.soldOut).length >= list.min
+                ? veg
+                : list.options;
             if (!shown.length) return null;
             const picked = list.options.filter((o) =>
               options.includes(optionKey(list.id, o.id)),
@@ -166,10 +166,10 @@ export function ChoiceSheet({
       <SheetFooter className="flex items-center gap-4">
         <p className="shrink-0 leading-tight" aria-live="polite">
           <span className="block text-xs text-muted">
-            {sizePending && start.from ? "From" : "Total"}
+            {from ? "From" : "Total"}
           </span>
           <span className="text-xl font-bold tabular-nums">
-            {formatMoney(sizePending ? start.price : line.unitPrice)}
+            {formatMoney(price)}
           </span>
         </p>
         <button

@@ -54,7 +54,8 @@ export const DishSchema = z.object({
   spice: z.literal([0, 1, 2, 3]),
   serves: z.string().trim().max(30, "“Serves” is too long"),
   tag: z.enum(DISH_TAGS).nullable(),
-  image: z.string().max(500).nullable(),
+  /** Left out: the one it has now, which may be newer than the one staff see. */
+  image: z.string().max(500).nullable().optional(),
   art: z.enum(DISH_ART),
   sizes: z
     .array(z.object({ id: partId, name: named("A size", 30), price: price(1) }))
@@ -178,6 +179,12 @@ function withIds<T extends { id?: string; name: string }>(
 
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+function refuseSecond(name: string, all: { name: string }[]) {
+  if (all.some((x) => x.name.toLowerCase() === name.toLowerCase()))
+    throw new MenuEditError(
+      `There already is a “${name}”. If you don't see it, reload the page.`,
+    );
+}
 const defaultDish = (id: string) => MENU.find((i) => i.id === id);
 
 async function saveDish(
@@ -187,6 +194,8 @@ async function saveDish(
 ) {
   if (id && !menu.byId.has(id))
     throw new MenuEditError("This dish is no longer on the menu.");
+  // Also what happens when the first answer got lost and staff save again.
+  if (!id) refuseSecond(dish.name, menu.items);
   if (!menu.categories.some((c) => c.id === dish.category))
     throw new MenuEditError("Pick a category for the dish.");
   if (dish.choices.some((l) => !menu.lists.some((list) => list.id === l)))
@@ -199,12 +208,14 @@ async function saveDish(
     );
   // Any other address could break the page for customers, or show a picture somebody else controls.
   const known = [...MENU, ...menu.items, ...menu.removed].map((i) => i.image);
-  if (dish.image && !known.includes(dish.image))
+  if (dish.image && !photo && !known.includes(dish.image))
     throw new MenuEditError("Add the photo again.");
 
+  const current = id ? menu.byId.get(id) : undefined;
   const sizes = dish.sizes && withIds(dish.sizes);
   const record: DishRecord = {
     ...dish,
+    image: dish.image === undefined ? (current?.image ?? null) : dish.image,
     sizes,
     price: sizes ? Math.min(...sizes.map((s) => s.price)) : dish.price,
   };
@@ -235,6 +246,19 @@ async function saveDish(
       )
     : { ...record, added: before?.added ?? Date.now() };
   await saveOverride(store, menu, target, override);
+  await startAvailable(
+    store,
+    menu,
+    (sizes ?? [])
+      .filter((s) => !current?.sizes?.some((c) => c.id === s.id))
+      .map((s) => sizeSoldOutKey(target, s.id)),
+  );
+}
+
+/** Something new may get the id of something removed while it was sold out. */
+async function startAvailable(store: Store, menu: LoadedMenu, added: string[]) {
+  for (const key of added)
+    if (menu.soldOut.has(key)) await store.setSoldOut(key, false);
 }
 
 /** Saves a dish, and deletes its old photo unless another dish (a copy) still shows it. */
@@ -287,6 +311,7 @@ async function saveList(
 ) {
   if (id && !menu.lists.some((l) => l.id === id))
     throw new MenuEditError("This list was removed.");
+  if (!id) refuseSecond(list.name, menu.lists);
   if (list.min > list.options.length)
     throw new MenuEditError(
       `Customers must pick ${list.min}, but there ${list.options.length === 1 ? "is only one option" : `are only ${list.options.length} options`}.`,
@@ -309,6 +334,14 @@ async function saveList(
     options: withIds(list.options),
   };
   await store.saveChoiceList(target, saved);
+  const before = menu.lists.find((l) => l.id === target)?.options;
+  await startAvailable(
+    store,
+    menu,
+    saved.options
+      .filter((o) => !before?.some((b) => b.id === o.id))
+      .map((o) => optionSoldOutKey(target, o.id)),
+  );
 }
 
 const soldOutKeys = (menu: LoadedMenu) =>
@@ -344,8 +377,10 @@ export async function changeMenu(store: Store, change: MenuChange) {
         hidden: true,
       });
     case "bringBack": {
+      // Tapped twice.
+      if (menu.byId.has(change.id)) return;
       if (!menu.removed.some((i) => i.id === change.id))
-        throw new MenuEditError("This dish is already on the menu.");
+        throw new MenuEditError("This dish no longer exists.");
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { hidden, ...rest } = menu.overrides[change.id];
       return store.setMenuOverride(

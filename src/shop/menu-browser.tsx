@@ -28,8 +28,8 @@ function MenuCard({
   const photoRef = useRef<HTMLDivElement>(null);
   const { price, from } = startingPrice(item);
   return (
-    <li className={`card reveal group flex gap-4 rounded-3xl p-4`}>
-      <div className="min-w-0 flex-1">
+    <li className="card reveal group flex gap-4 rounded-3xl p-4">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <div className="flex items-center gap-2">
           <VegMark veg={item.veg} />
           {item.tag && (

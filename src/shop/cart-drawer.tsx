@@ -73,7 +73,7 @@ export function BlockedLines({ className = "" }: { className?: string }) {
       <ul>
         {blocked.map((l) => (
           <li key={l.key} className="flex items-center gap-3">
-            <p className="min-w-0 flex-1 py-1">
+            <p className="min-w-0 flex-1 py-1 wrap-anywhere">
               <span className="font-medium">{l.name}</span>
               <span className="block text-ink/75">{l.reason}</span>
             </p>
@@ -135,7 +135,7 @@ export function CartDrawer() {
               {lines.map((l) => (
                 <li key={l.key} className="flex items-start gap-3 py-4">
                   <VegMark veg={l.veg} className="mt-1" />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 wrap-anywhere">
                     <p className="font-medium leading-snug">{l.item.name}</p>
                     {choicesText(l) && (
                       <p className="text-sm">{choicesText(l)}</p>

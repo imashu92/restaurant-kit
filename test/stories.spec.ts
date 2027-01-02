@@ -163,6 +163,57 @@ test("a dish with choices is ordered with the keyboard", async ({ page }) => {
   await expect(first).toContainText("Black olives · Roast peppers · Pepperoni");
 });
 
+test("a double tap on 'Add to cart' doesn't reach what is under the sheet", async ({
+  page,
+}) => {
+  await page.goto(MENU_PAGE);
+  await page.getByRole("button", { name: "Add Your Own Pizza" }).click();
+  const sheet = page.getByRole("dialog", {
+    name: "Choices for Your Own Pizza",
+  });
+  await sheet.getByLabel("Small, 10 inch").check();
+  await sheet.getByLabel("Thin").check();
+  const box = (await sheet
+    .getByRole("button", { name: "Add to cart" })
+    .boundingBox())!;
+  await page.evaluate(() =>
+    document.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("a, button"))
+        document.body.dataset.reached = "yes";
+    }),
+  );
+  // The right-hand end, over the WhatsApp link.
+  const at = [box.x + box.width - 40, box.y + box.height / 2] as const;
+  await page.mouse.click(...at);
+  await expect(sheet).toBeHidden();
+  await page.evaluate(() => delete document.body.dataset.reached);
+  await page.mouse.click(...at);
+  expect(await page.evaluate(() => document.body.dataset.reached)).toBe(
+    undefined,
+  );
+  await expect(
+    page.getByRole("button", { name: "1 Your Own Pizza in your cart" }),
+  ).toBeVisible();
+  // Only for a moment.
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: /View cart/ }).click();
+  await expect(page.getByRole("dialog", { name: "Your cart" })).toBeVisible();
+});
+
+test("a very long word in a dish's name doesn't widen the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(MENU_PAGE);
+  await page
+    .getByRole("heading", { name: "Margherita" })
+    .evaluate((h) => (h.textContent = "Mediterraneanfarmhousespecial"));
+  // Not `innerWidth`: a phone zooms out to fit a page that is too wide.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
 test("a dish that left the menu has to go before checkout", async ({
   page,
 }) => {
@@ -186,6 +237,9 @@ test("staff add a dish with a photo, sizes and choices, and take it off again", 
   await page.getByRole("button", { name: "Add a dish" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Name").fill("Calzone");
+  // Has to be picked, or a meat dish could end up under "Veg".
+  await expect(form.getByLabel("Veg or non-veg")).toHaveValue("");
+  await form.getByLabel("Veg or non-veg").selectOption("Veg");
   await form.getByLabel("Comes in several sizes").check();
   await form.getByLabel("Size", { exact: true }).fill("Regular");
   await form.getByLabel("Price ($)").fill("11");
@@ -215,6 +269,43 @@ test("staff add a dish with a photo, sizes and choices, and take it off again", 
   await form.getByRole("button", { name: "Take off the menu" }).click();
   await page.getByRole("button", { name: "Bring back Calzone" }).click();
   await expect(row.getByRole("button", { name: "Edit Calzone" })).toBeVisible();
+});
+
+test("staff forms hand focus back, and quick taps end on the last one", async ({
+  page,
+}) => {
+  await page.goto(EDITOR);
+  const edit = page.getByRole("button", { name: "Edit Margherita" });
+  await edit.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(edit).toBeFocused();
+
+  // The first change takes longest; the second must still win.
+  await page.evaluate(() => {
+    const real = window.fetch;
+    let n = 0;
+    window.fetch = async (...args) => {
+      if (n++ === 0) await new Promise((r) => setTimeout(r, 600));
+      return real(...args);
+    };
+  });
+  const pizza = page.getByRole("switch", { name: "Margherita available" });
+  await pizza.click();
+  await expect(pizza).not.toBeChecked();
+  await pizza.click();
+  await expect(pizza).toBeChecked();
+  await page.waitForTimeout(900);
+  await expect(pizza).toBeChecked();
+
+  // Leaving unsaved work behind takes a yes.
+  await page.getByRole("tab", { name: "Categories" }).click();
+  await page.getByLabel("Name", { exact: true }).first().fill("Pies");
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("tab", { name: "Dishes" }).click();
+  await expect(page.getByLabel("Name", { exact: true }).first()).toHaveValue(
+    "Pies",
+  );
 });
 
 test("staff change choices, categories and the order", async ({ page }) => {

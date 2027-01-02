@@ -170,6 +170,9 @@ describe("lineKey", () => {
       lineKey("pizza", pick("large")),
     );
     expect(lineKey("naan", { options: [] })).toBe("naan");
+    expect(lineKey("pizza", pick("small", "a/1", "a/1"))).toBe(
+      lineKey("pizza", pick("small", "a/1")),
+    );
   });
 });
 
@@ -195,6 +198,20 @@ describe("startingPrice", () => {
     expect(
       startingPrice({ ...PLAIN, choices: [{ ...EXTRAS, min: 1 }] }),
     ).toEqual({ price: 220, from: true });
+  });
+  it("counts what is already picked, and agrees with the price once everything is", () => {
+    const extra = pick(undefined, "extras/cheese");
+    expect(startingPrice(PIZZA, extra)).toEqual({ price: 240, from: true });
+    const one = { ...PIZZA, sizes: [PIZZA.sizes![0]] };
+    expect(startingPrice(one, extra)).toEqual({ price: 240, from: false });
+    const done = pick("large", "heat/hot", "extras/corn", "extras/cheese");
+    expect(startingPrice(PIZZA, done)).toEqual({
+      price: priceLine(PIZZA, done).unitPrice,
+      from: false,
+    });
+    // One of two is picked: the cheapest of the others comes on top.
+    const two = { ...PLAIN, choices: [{ ...EXTRAS, min: 2 }] };
+    expect(startingPrice(two, extra)).toEqual({ price: 260, from: true });
   });
 });
 

@@ -63,16 +63,18 @@ describe("buildOrderLines", () => {
       ),
     ).toThrow(/sold out/);
   });
-  it("caps merged quantity at 20", () => {
-    const r = buildOrderLines(
-      [
-        { itemId: "butter-naan", qty: 20 },
-        { itemId: "butter-naan", qty: 20 },
-      ],
-      MENU_BY_ID,
-      new Set(),
-    );
-    expect(r.lines[0].qty).toBe(20);
+  it("adds up a dish that is sent twice, and refuses more than 20 instead of cutting", () => {
+    const order = (qty: number) =>
+      buildOrderLines(
+        [
+          { itemId: "butter-naan", qty },
+          { itemId: "butter-naan", qty },
+        ],
+        MENU_BY_ID,
+        new Set(),
+      );
+    expect(order(10).lines).toMatchObject([{ qty: 20 }]);
+    expect(() => order(15)).toThrow("at most 20 of Butter Naan");
   });
 });
 

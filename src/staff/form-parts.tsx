@@ -1,6 +1,17 @@
+import { useEffect } from "react";
 import { FaArrowDown, FaArrowUp, FaXmark } from "react-icons/fa6";
 
 /** Pieces the menu editor's forms share. */
+
+/** Lets the browser ask before staff leave or reload the page with unsaved work. */
+export function useUnsaved(changed: boolean) {
+  useEffect(() => {
+    if (!changed) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", ask);
+    return () => removeEventListener("beforeunload", ask);
+  }, [changed]);
+}
 
 export function Field({
   label,

@@ -14,6 +14,12 @@ Plan: `docs/specs/2027-01-01-dish-choices-and-menu-editing.md`.
 - Photos are in the site's database, one document each, at an address that changes with each photo. That keeps setup to one file.
 - A line in the cart that can't be ordered stays visible until the customer takes it out. Dropping it silently changed the total.
 - The demo in Storybook runs the real menu rules with the memory store, so it can't drift from the server.
+- An independent tester found what our own tests missed: a double tap reached the WhatsApp link under the closing sheet, and staff
+  forms lost keyboard focus. `ui/sheet.tsx` now handles both for every sheet.
+- Veg or non-veg has to be picked for a new dish, also with `vegMarks: false`: the "Veg" filter uses it.
+- Run a new browser test on the old code too. One passed there, because an emulated phone zooms out to fit a page that is too wide:
+  compare with the width you set, not with `innerWidth`.
+- Firestore's `mergeFields` fails for ids with a dot. Use `update` with a `FieldPath`. Only an emulator test shows this.
 
 ## 2027-01-01 — Documentation people can find (0.4.1)
 

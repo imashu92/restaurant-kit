@@ -14,7 +14,14 @@ import {
 import { CURRENCY_SYMBOL, priceFromInput, priceToInput } from "../lib/money";
 import { DishImage } from "../ui/dish-art";
 import { Sheet, SheetBody, SheetFooter } from "../ui/sheet";
-import { Check, Field, Problem, RemoveButton, replaceAt } from "./form-parts";
+import {
+  Check,
+  Field,
+  Problem,
+  RemoveButton,
+  replaceAt,
+  useUnsaved,
+} from "./form-parts";
 import { shrinkPhoto } from "./shrink-photo";
 
 /** Makes a change on the server. Gives what went wrong, or null. */
@@ -40,7 +47,8 @@ function toDraft(item: MenuItem | undefined, category: string) {
         price: priceText(s.price),
       }),
     ),
-    veg: item?.veg ?? true,
+    /** Empty: not picked yet. Nobody should get a dish as vegetarian because a field was overlooked. */
+    veg: item ? (item.veg ? "veg" : "non-veg") : "",
     spice: item?.spice ?? 0,
     serves: item?.serves ?? "",
     tag: (item?.tag ?? "") as DishTag | "",
@@ -73,7 +81,7 @@ function toInput(d: Draft): DishInput | null {
     category: d.category,
     price: one,
     sizes,
-    veg: d.veg,
+    veg: d.veg === "veg",
     spice: d.spice,
     serves: d.serves,
     tag: d.tag || null,
@@ -115,6 +123,7 @@ export function DishForm({
   const set = (change: Partial<Draft>) =>
     setDraft((d) => ({ ...d, ...change }));
   const changed = JSON.stringify(draft) !== JSON.stringify(start);
+  useUnsaved(changed);
 
   const leave = () =>
     (!changed || confirm("Close without saving your changes?")) && onClose();
@@ -139,7 +148,11 @@ export function DishForm({
       {
         action: "dish",
         id,
-        dish,
+        // An unchanged photo isn't sent: somebody else may have replaced it meanwhile.
+        dish:
+          id && draft.image === start.image
+            ? { ...dish, image: undefined }
+            : dish,
         photo: draft.photo ? draft.photo.split(",")[1] : undefined,
       },
       `Saved “${draft.name.trim()}”. Customers see it now.`,
@@ -379,18 +392,18 @@ export function DishForm({
             )}
           </fieldset>
 
-          {BRAND.vegMarks !== false && (
-            <Field label="Veg or non-veg">
-              <select
-                className="field mt-1"
-                value={draft.veg ? "veg" : "non-veg"}
-                onChange={(e) => set({ veg: e.target.value === "veg" })}
-              >
-                <option value="veg">Veg</option>
-                <option value="non-veg">Non-veg</option>
-              </select>
-            </Field>
-          )}
+          <Field label="Veg or non-veg">
+            <select
+              className="field mt-1"
+              value={draft.veg}
+              onChange={(e) => set({ veg: e.target.value })}
+              required
+            >
+              {!draft.veg && <option value="">Choose…</option>}
+              <option value="veg">Veg</option>
+              <option value="non-veg">Non-veg</option>
+            </select>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Spice">
               <select

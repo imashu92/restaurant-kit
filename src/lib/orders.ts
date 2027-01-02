@@ -188,7 +188,7 @@ export function buildOrderLines(
   for (const line of items) {
     const key = lineKey(line.itemId, line);
     const qty = (merged.get(key)?.qty ?? 0) + line.qty;
-    merged.set(key, { ...line, qty: Math.min(qty, maxQty) });
+    merged.set(key, { ...line, qty });
   }
 
   const lines: OrderLine[] = [];

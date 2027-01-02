@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaPlus } from "react-icons/fa6";
 import type { EditorMenu } from "../lib/menu-edit";
 import { move } from "../lib/move";
@@ -12,15 +12,19 @@ import {
   Problem,
   RemoveButton,
   replaceAt,
+  useUnsaved,
 } from "./form-parts";
 
 /** The parts of the menu, in the order customers see them. */
 export function CategoryEditor({
   menu,
   onChange,
+  onDraft,
 }: {
   menu: EditorMenu;
   onChange: Change;
+  /** Told whether there are changes that aren't saved. */
+  onDraft: (changed: boolean) => void;
 }) {
   const [draft, setDraft] = useState<
     { id?: string; name: string; blurb: string }[]
@@ -28,6 +32,11 @@ export function CategoryEditor({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const changed = JSON.stringify(draft) !== JSON.stringify(menu.categories);
+  useUnsaved(changed);
+  useEffect(() => {
+    onDraft(changed);
+    return () => onDraft(false);
+  }, [changed, onDraft]);
 
   async function save() {
     setBusy(true);

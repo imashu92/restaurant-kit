@@ -28,7 +28,11 @@ Changed, for sites with their own components:
 - `Store` has new methods for anyone with their own storage: `getMenuSetup`, `saveMenuSetup`, `saveChoiceList`, `getPhoto`,
   `savePhoto` and `deletePhoto`.
 
-Fixed: with `vegMarks: false`, the dishes in the checkout summary were out of line.
+Fixed:
+
+- With `vegMarks: false`, the dishes in the checkout summary were out of line.
+- An order with too many of one dish, split over several entries, is refused. It used to be cut to the limit silently.
+- A very long word in a dish's name no longer makes the page wider than a phone.
 
 ## 0.4.1
 

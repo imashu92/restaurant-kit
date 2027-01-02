@@ -37,8 +37,14 @@ beforeEach(async () => {
 describe("dishes", () => {
   it("adds a dish with a readable id of its own", async () => {
     const naan = await dish("butter-naan");
-    await change({ action: "dish", dish: { ...naan, price: 50 } });
-    const menu = await change({ action: "dish", dish: { ...naan, price: 55 } });
+    await change({
+      action: "dish",
+      dish: { ...naan, name: "Butter  naan!", price: 50 },
+    });
+    const menu = await change({
+      action: "dish",
+      dish: { ...naan, name: "Butter-Naan", price: 55 },
+    });
     expect(menu.byId.get("butter-naan-2")).toMatchObject({ price: 50 });
     expect(menu.byId.get("butter-naan-3")).toMatchObject({ price: 55 });
     expect(menu.byId.get("butter-naan")).toMatchObject({ price: 45 });
@@ -91,12 +97,44 @@ describe("dishes", () => {
     let menu = await change({ action: "remove", id: "butter-naan" });
     expect(menu.byId.has("butter-naan")).toBe(false);
     expect(menu.removed.map((i) => i.id)).toEqual(["butter-naan"]);
+    await change({ action: "bringBack", id: "butter-naan" });
+    // A second tap does no harm.
     menu = await change({ action: "bringBack", id: "butter-naan" });
     expect(menu.byId.get("butter-naan")!.price).toBe(60);
     expect(menu.removed).toEqual([]);
   });
-  it("refuses what would break the menu", async () => {
+  it("adds a dish once when staff save it again after a lost answer", async () => {
+    const add = async () =>
+      change({
+        action: "dish",
+        dish: { ...(await dish("butter-naan")), name: "Lost Answer" },
+      });
+    await add();
+    await expect(add()).rejects.toThrow("already is a “Lost Answer”");
+  });
+  it("starts a size as available, even where an old one was sold out", async () => {
     const naan = await dish("butter-naan");
+    const save = (...names: string[]) =>
+      change({
+        action: "dish",
+        id: "butter-naan",
+        dish: { ...naan, sizes: names.map((name) => ({ name, price: 10 })) },
+      });
+    await save("Small", "Large");
+    await change({
+      action: "soldOut",
+      key: "butter-naan#large",
+      soldOut: true,
+    });
+    await save("Small");
+    const { sizes } = (await save("Small", "Large")).byId.get("butter-naan")!;
+    expect(sizes!.map((s) => [s.id, !!s.soldOut])).toEqual([
+      ["small", false],
+      ["large", false],
+    ]);
+  });
+  it("refuses what would break the menu", async () => {
+    const naan = { ...(await dish("butter-naan")), name: "New Naan" };
     const save = (d: Partial<typeof naan>) =>
       change({ action: "dish", dish: { ...naan, ...d } });
     const size = { name: "Large", price: 10 };
@@ -146,7 +184,10 @@ describe("photos", () => {
     const first = await photoOf("butter-naan");
     expect((await store.getPhoto(first))?.type).toBe("image/jpeg");
 
-    await change({ action: "dish", dish: await dish("butter-naan") });
+    await change({
+      action: "dish",
+      dish: { ...(await dish("butter-naan")), name: "Butter Naan 2" },
+    });
     await change({
       action: "dish",
       id: "butter-naan",
@@ -163,10 +204,33 @@ describe("photos", () => {
     });
     expect(await store.getPhoto(first)).toBeNull();
   });
+  it("keeps a photo somebody else added while the dish was open", async () => {
+    const { image: old, ...rest } = await dish("butter-naan");
+    await change({
+      action: "dish",
+      id: "butter-naan",
+      dish: rest,
+      photo: JPEG,
+    });
+    const first = await photoOf("butter-naan");
+    await change({
+      action: "dish",
+      id: "butter-naan",
+      dish: { ...rest, price: 70 },
+    });
+    expect(await photoOf("butter-naan")).toBe(first);
+    await change({
+      action: "dish",
+      id: "butter-naan",
+      dish: { ...rest, image: old },
+    });
+    expect(await store.getPhoto(first)).toBeNull();
+  });
   it("refuses a file that isn't a photo, and one that is too big", async () => {
     const save = async (bytes: Buffer) =>
       change({
         action: "dish",
+        id: "butter-naan",
         dish: await dish("butter-naan"),
         photo: bytes.toString("base64"),
       });
@@ -243,6 +307,16 @@ describe("choice lists and sold out", () => {
     // A new list with the same name must not appear on dishes that had the old one.
     menu = await change({ action: "list", list });
     expect(menu.byId.get("butter-naan")!.choices).toBeUndefined();
+  });
+  it("starts an option as available, even where an old one was sold out", async () => {
+    const id = (await change({ action: "list", list })).lists.at(-1)!.id;
+    const garlic = { name: "Garlic", price: 0, veg: true };
+    await change({ action: "soldOut", key: `+${id}/mint`, soldOut: true });
+    await change({ action: "list", id, list: { ...list, options: [garlic] } });
+    const menu = await change({ action: "list", id, list });
+    expect(menu.lists.at(-1)!.options[0]).toMatchObject({ id: "mint" });
+    expect(menu.lists.at(-1)!.options[0].soldOut).toBeFalsy();
+    await expect(change({ action: "list", list })).rejects.toThrow("already");
   });
   it("refuses rules nobody could follow", async () => {
     const save = (rule: object) =>
