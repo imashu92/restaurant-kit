@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FaPlus } from "react-icons/fa6";
+import { FaCamera, FaPlus } from "react-icons/fa6";
 import {
   choiceRule,
   isSoldOut,
@@ -13,6 +13,7 @@ import type { EditorMenu, MenuChangeInput } from "../lib/menu-edit";
 import type { ChoiceList, MenuItem } from "../lib/menu-types";
 import { formatMoney } from "../lib/money";
 import { move } from "../lib/move";
+import { DishImage } from "../ui/dish-art";
 import { VegMark } from "../ui/veg-mark";
 import { CategoryEditor } from "./category-editor";
 import { ChoiceListForm } from "./choice-list-form";
@@ -25,7 +26,7 @@ const SIGNED_OUT =
   "You have been signed out. Sign in again in another tab, then save here.";
 
 type Form =
-  | { kind: "dish"; item?: MenuItem; copy?: boolean }
+  | { kind: "dish"; item?: MenuItem; copy?: boolean; atPhoto?: boolean }
   | { kind: "list"; list?: ChoiceList };
 
 /** Staff run the whole menu here: dishes, sizes, choices, photos, categories, and what is sold out. Customers see it at once. */
@@ -40,6 +41,7 @@ export function MenuManager({
   const [form, setForm] = useState<Form | null>(null);
   /** Dish ids while staff change the order. */
   const [order, setOrder] = useState<string[] | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   /** Switches that were tapped and aren't saved yet. */
@@ -106,7 +108,8 @@ export function MenuManager({
 
   const items = order
     ? order.flatMap((id) => menu.items.find((i) => i.id === id) ?? [])
-    : menu.items;
+    : menu.items.filter((i) => !onlyMissing || !i.image);
+  const missing = menu.items.filter((i) => !i.image).length;
 
   return (
     <div>
@@ -197,15 +200,30 @@ export function MenuManager({
                   className="btn-outline"
                   onClick={() => {
                     setSaved("");
+                    setOnlyMissing(false);
                     setOrder(menu.items.map((i) => i.id));
                   }}
                 >
                   Change the order
                 </button>
+                {(missing > 0 || onlyMissing) && (
+                  <button
+                    type="button"
+                    aria-pressed={onlyMissing}
+                    className={onlyMissing ? "btn-primary" : "btn-outline"}
+                    onClick={() => setOnlyMissing(!onlyMissing)}
+                  >
+                    <FaCamera size={14} aria-hidden /> Missing photos ({missing}
+                    )
+                  </button>
+                )}
               </>
             )}
           </div>
 
+          {onlyMissing && !missing && (
+            <p className="text-sm text-muted">Every dish has a photo.</p>
+          )}
           {menu.categories.map((c) => {
             const list = items.filter((i) => i.category === c.id);
             if (!list.length) return null;
@@ -218,9 +236,28 @@ export function MenuManager({
                     return (
                       <li key={i.id} className="p-3.5">
                         <div className="flex flex-wrap items-center gap-3">
-                          <VegMark veg={i.veg} />
+                          {!order && (
+                            <button
+                              type="button"
+                              className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-canvas-dark"
+                              aria-label={`${i.image ? "Change the" : "Add a"} photo of ${i.name}`}
+                              onClick={() =>
+                                setForm({
+                                  kind: "dish",
+                                  item: i,
+                                  atPhoto: true,
+                                })
+                              }
+                            >
+                              <DishImage item={i} sizes="64px" />
+                            </button>
+                          )}
                           <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <span className="block font-medium">
+                              <VegMark
+                                veg={i.veg}
+                                className="mr-2 align-[-0.15em]"
+                              />
                               {i.name}
                               {menu.edited.includes(i.id) && (
                                 <span className="ml-2 rounded-full bg-accent/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-accent-ink">
@@ -232,6 +269,11 @@ export function MenuManager({
                               {from && "from "}
                               {formatMoney(price)}
                             </span>
+                            {!i.image && (
+                              <span className="ml-2 text-sm text-muted">
+                                No photo
+                              </span>
+                            )}
                             {!i.soldOut && isSoldOut(i) && (
                               <span className="block text-sm text-primary">
                                 Customers see it as sold out: something it needs
@@ -408,6 +450,7 @@ export function MenuManager({
           menu={menu}
           item={form.item}
           copy={form.copy}
+          atPhoto={form.atPhoto}
           onChange={change}
           onCopy={(item) => setForm({ kind: "dish", item, copy: true })}
           onClose={() => setForm(null)}

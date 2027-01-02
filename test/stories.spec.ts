@@ -308,6 +308,47 @@ test("staff forms hand focus back, and quick taps end on the last one", async ({
   );
 });
 
+test("staff find the dishes without a photo and add one from the list", async ({
+  page,
+}) => {
+  await page.goto(EDITOR);
+  const filter = page.getByRole("button", { name: /^Missing photos/ });
+  const add = page.getByRole("button", { name: /^Add a photo of/ });
+  await expect(filter).toBeVisible();
+  const missing = await add.count();
+  expect(missing).toBeGreaterThan(0);
+  await expect(filter).toHaveText(`Missing photos (${missing})`);
+  await expect(page.getByText("No photo", { exact: true })).toHaveCount(
+    missing,
+  );
+  await filter.click();
+  await expect(page.getByRole("button", { name: /^Edit/ })).toHaveCount(
+    missing,
+  );
+
+  const name = (await add.first().getAttribute("aria-label"))!.slice(15);
+  await add.first().click();
+  const form = page.getByRole("dialog");
+  for (const part of [
+    form.getByText("Choose a photo"),
+    form.getByRole("button", { name: "Close" }),
+    form.getByRole("button", { name: "Save changes" }),
+  ])
+    await expect(part).toBeInViewport({ ratio: 1 });
+  await form.getByLabel("Choose a photo").setInputFiles("docs/phones.png");
+  await expect(form.getByAltText(name)).toBeVisible();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form).toBeHidden();
+  await expect(filter).toHaveText(`Missing photos (${missing - 1})`);
+  await filter.click();
+  const photo = page
+    .getByRole("button", { name: `Change the photo of ${name}` })
+    .getByRole("img", { includeHidden: true });
+  await expect
+    .poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
 test("staff change choices, categories and the order", async ({ page }) => {
   await page.goto(EDITOR);
   await page.getByRole("button", { name: "Change the order" }).click();
