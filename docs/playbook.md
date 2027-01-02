@@ -3,6 +3,12 @@
 What was decided and why, so the next task doesn't have to find out again. Newest first, a few lines each. Anyone can read this
 file: no secrets, business names, contact details or plans.
 
+## 2027-01-02 — Dish pictures in the staff's menu (0.6.0)
+
+- Staff couldn't see which dishes lacked a photo. The list now shows what customers see, the drawing included, next to the words
+  "No photo".
+- Each pack counts as its own dish, so each pack size without a photo is listed.
+
 ## 2027-01-01 — Dish choices and menu editing (0.5.0)
 
 Plan: `docs/specs/2027-01-01-dish-choices-and-menu-editing.md`.

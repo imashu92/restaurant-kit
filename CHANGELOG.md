@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+The staff's menu shows a small picture of every dish. Nothing to change in your site.
+
+- Tap the picture to go straight to changing it. Dishes without one say "No photo", and "Missing photos" lists only those.
+- The preview in the dish form is square, like the menu, so staff see what gets cut off.
+
 ## 0.5.0
 
 Dishes can have sizes and choices, and staff can run the whole menu from a phone. A site that changes nothing shows the same menu as
