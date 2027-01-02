@@ -1,164 +1,126 @@
 "use client";
 
-import { useState } from "react";
-import { BRAND } from "@brand/config";
-import { CATEGORIES } from "@brand/menu";
-import type { MenuItem } from "../lib/menu-types";
-import { VegMark } from "../ui/veg-mark";
+import { useRef, useState } from "react";
+import { FaPlus } from "react-icons/fa6";
 import {
-  CURRENCY_SYMBOL,
-  formatMoney,
-  priceFromInput,
-  priceToInput,
-} from "../lib/money";
+  choiceRule,
+  optionSoldOutKey,
+  sizeSoldOutKey,
+  startingPrice,
+} from "../lib/choices";
+import type { EditorMenu, MenuChangeInput } from "../lib/menu-edit";
+import type { ChoiceList, MenuItem } from "../lib/menu-types";
+import { formatMoney } from "../lib/money";
+import { move } from "../lib/move";
+import { VegMark } from "../ui/veg-mark";
+import { CategoryEditor } from "./category-editor";
+import { ChoiceListForm } from "./choice-list-form";
+import { DishForm } from "./dish-form";
+import { AvailableSwitch, dishes, MoveButtons } from "./form-parts";
 
-type Draft = { name: string; description: string; price: string };
+const TABS = ["Dishes", "Choices", "Categories"] as const;
+const OFFLINE = "Could not save. Check your connection and try again.";
 
-/** Staff change names, descriptions and prices, and switch dishes to sold out. Customers see it at once. */
+type Form =
+  | { kind: "dish"; item?: MenuItem; copy?: boolean }
+  | { kind: "list"; list?: ChoiceList };
+
+/** Staff run the whole menu here: dishes, sizes, choices, photos, categories, and what is sold out. Customers see it at once. */
 export function MenuManager({
-  items: initialItems,
-  defaults,
-  initialSoldOut,
-  initialEdited,
+  menu: initialMenu,
 }: {
-  /** The dishes as customers see them now. */
-  items: MenuItem[];
-  /** The dishes from `menu.ts`, for "Restore original". */
-  defaults: MenuItem[];
-  /** Ids of sold-out dishes. */
-  initialSoldOut: string[];
-  /** Ids of dishes staff have changed. */
-  initialEdited: string[];
+  /** `toEditorMenu(await loadMenu(getStore()))` */
+  menu: EditorMenu;
 }) {
-  const [items, setItems] = useState(initialItems);
-  const [soldOut, setSoldOut] = useState(new Set(initialSoldOut));
-  const [edited, setEdited] = useState(new Set(initialEdited));
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft>({
-    name: "",
-    description: "",
-    price: "",
-  });
+  const [menu, setMenu] = useState(initialMenu);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Dishes");
+  const [form, setForm] = useState<Form | null>(null);
+  /** Dish ids while staff change the order. */
+  const [order, setOrder] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
-  const [busy, setBusy] = useState(false);
+  /** Switches that were tapped and aren't saved yet. */
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const sent = useRef(0);
+  const shown = useRef(0);
 
-  async function patch(body: object) {
+  async function change(body: MenuChangeInput, done: string) {
+    setError("");
+    setSaved("");
+    const number = ++sent.current;
     const res = await fetch("/api/owner/menu", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).catch(() => null);
-    if (res?.ok) return null;
-    const data = await res?.json().catch(() => ({}));
-    return (
-      (data?.error as string) ??
-      "Could not save. Check your connection and try again."
-    );
-  }
-
-  async function toggle(id: string, next: boolean) {
-    setError("");
-    const prev = soldOut;
-    setSoldOut((s) => {
-      const n = new Set(s);
-      if (next) n.add(id);
-      else n.delete(id);
-      return n;
-    });
-    const err = await patch({ itemId: id, soldOut: next });
-    if (err) {
-      setSoldOut(prev);
-      setError(err);
+    const data = await res?.json().catch(() => null);
+    if (!res?.ok || !data?.menu) return (data?.error as string) ?? OFFLINE;
+    // Answers can arrive out of order: never go back to an older menu.
+    if (number > shown.current) {
+      shown.current = number;
+      setMenu(data.menu);
     }
+    setSaved(done);
+    return null;
   }
 
-  function startEdit(item: MenuItem) {
-    setError("");
-    setSaved("");
-    setEditing(item.id);
-    setDraft({
-      name: item.name,
-      description: item.description,
-      price: priceToInput(item.price, BRAND.region),
+  async function setSoldOut(key: string, soldOut: boolean) {
+    setPending((p) => ({ ...p, [key]: soldOut }));
+    const problem = await change({ action: "soldOut", key, soldOut }, "");
+    setPending((p) => {
+      const next = { ...p };
+      delete next[key];
+      return next;
     });
+    if (problem) setError(problem);
   }
 
-  async function save(item: MenuItem) {
-    const price = priceFromInput(draft.price, BRAND.region);
-    const max = 10_000 * 10 ** BRAND.region.priceDecimals;
-    if (price === null || price < 1 || price > max) {
-      return setError(
-        `Enter a price up to ${formatMoney(max)}${BRAND.region.priceDecimals ? "" : ", without decimals"}.`,
-      );
-    }
-    setBusy(true);
-    setError("");
-    const edit = { name: draft.name, description: draft.description, price };
-    const err = await patch({ itemId: item.id, edit });
-    setBusy(false);
-    if (err) return setError(err);
-    const base = defaults.find((d) => d.id === item.id)!;
-    const next = {
-      ...item,
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      price,
-    };
-    setItems((all) => all.map((i) => (i.id === item.id ? next : i)));
-    setEdited((s) => {
-      const n = new Set(s);
-      const same =
-        next.name === base.name &&
-        next.description === base.description &&
-        next.price === base.price;
-      if (same) n.delete(item.id);
-      else n.add(item.id);
-      return n;
-    });
-    setEditing(null);
-    setSaved(`Saved “${next.name}”. Customers see it now.`);
+  async function run(body: MenuChangeInput, done: string) {
+    const problem = await change(body, done);
+    if (problem) setError(problem);
+    return !problem;
   }
 
-  async function reset(item: MenuItem) {
-    if (
-      !confirm(
-        `Restore “${item.name}” to its original name, description and price?`,
-      )
-    )
-      return;
-    setBusy(true);
-    const err = await patch({ itemId: item.id, reset: true });
-    setBusy(false);
-    if (err) return setError(err);
-    const base = defaults.find((d) => d.id === item.id)!;
-    setItems((all) =>
-      all.map((i) =>
-        i.id === item.id
-          ? {
-              ...i,
-              name: base.name,
-              description: base.description,
-              price: base.price,
-            }
-          : i,
-      ),
-    );
-    setEdited((s) => {
-      const n = new Set(s);
-      n.delete(item.id);
-      return n;
-    });
-    setEditing(null);
-    setSaved(`Restored “${base.name}”.`);
-  }
+  const toggle = (name: string, key: string, soldOut = false) => (
+    <AvailableSwitch
+      name={name}
+      soldOut={pending[key] ?? soldOut}
+      onChange={(next) => void setSoldOut(key, next)}
+    />
+  );
+  const usedBy = (list: ChoiceList) =>
+    menu.items.filter((i) => i.choices?.some((l) => l.id === list.id)).length;
+
+  const items = order
+    ? order.flatMap((id) => menu.items.find((i) => i.id === id) ?? [])
+    : menu.items;
 
   return (
-    <div className="space-y-6">
+    <div>
+      <div role="tablist" className="mb-5 flex gap-2 overflow-x-auto">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            className={tab === t ? "btn-primary !px-4" : "btn-outline !px-4"}
+            onClick={() => {
+              setTab(t);
+              setOrder(null);
+              setSaved("");
+              setError("");
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <p
           role="alert"
-          className="sticky top-20 z-20 rounded-lg bg-primary/10 p-3 shadow text-sm font-medium text-primary-dark"
+          className="sticky top-20 z-20 mb-4 rounded-lg bg-white p-3 text-sm font-medium text-primary-dark shadow ring-1 ring-primary/40"
         >
           {error}
         </p>
@@ -166,148 +128,274 @@ export function MenuManager({
       {saved && (
         <p
           role="status"
-          className="sticky top-20 z-20 rounded-lg bg-success/10 p-3 shadow text-sm font-medium text-success"
+          className="sticky top-20 z-20 mb-4 rounded-lg bg-white p-3 text-sm font-medium text-success shadow ring-1 ring-success/40"
         >
           {saved}
         </p>
       )}
-      {CATEGORIES.map((c) => (
-        <section key={c.id}>
-          <h2 className="mb-2 font-display text-xl">{c.name}</h2>
-          <ul className="card divide-y divide-line">
-            {items
-              .filter((i) => i.category === c.id)
-              .map((i) => {
-                const out = soldOut.has(i.id);
-                const isEditing = editing === i.id;
-                return (
-                  <li key={i.id} className="p-3.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <VegMark veg={i.veg} />
-                      <span className="min-w-0 flex-1 basis-40">
-                        <span className="block font-medium">
-                          {i.name}
-                          {edited.has(i.id) && (
-                            <span className="ml-2 rounded-full bg-accent/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-accent-ink">
-                              Edited
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-sm font-semibold tabular-nums">
-                          {formatMoney(i.price)}
-                        </span>
-                      </span>
-                      <button
-                        onClick={() =>
-                          isEditing ? setEditing(null) : startEdit(i)
-                        }
-                        className="btn-outline"
-                        aria-expanded={isEditing}
-                      >
-                        {isEditing ? "Cancel" : "Edit"}
-                      </button>
-                      <button
-                        role="switch"
-                        aria-checked={!out}
-                        aria-label={`${i.name} available`}
-                        onClick={() => toggle(i.id, !out)}
-                        className="grid h-11 w-14 shrink-0 place-items-center"
-                      >
-                        <span
-                          className={`relative h-8 w-14 rounded-full transition ${out ? "bg-line" : "bg-success"}`}
-                        >
-                          <span
-                            className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${out ? "left-1" : "left-7"}`}
-                          />
-                        </span>
-                      </button>
-                      <span
-                        className={`w-16 text-xs font-bold uppercase ${out ? "text-primary" : "text-success"}`}
-                      >
-                        {out ? "Sold out" : "Available"}
-                      </span>
-                    </div>
 
-                    {isEditing && (
-                      <form
-                        className="mt-4 grid gap-3 rounded-xl bg-canvas-dark/60 p-4 sm:grid-cols-[1fr_8rem]"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          save(i);
-                        }}
-                      >
-                        <label className="block">
-                          <span className="text-sm font-medium">Dish name</span>
-                          <input
-                            className="field mt-1"
-                            value={draft.name}
-                            onChange={(e) =>
-                              setDraft({ ...draft, name: e.target.value })
-                            }
-                            minLength={2}
-                            maxLength={60}
-                            required
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-sm font-medium">
-                            Price ({CURRENCY_SYMBOL})
+      {tab === "Dishes" && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {order ? (
+              <>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={async () => {
+                    if (
+                      await run(
+                        {
+                          action: "order",
+                          ids: [...order, ...menu.removed.map((i) => i.id)],
+                        },
+                        "Saved the order. Customers see it now.",
+                      )
+                    )
+                      setOrder(null);
+                  }}
+                >
+                  Save the order
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setOrder(null)}
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setForm({ kind: "dish" })}
+                >
+                  <FaPlus size={12} aria-hidden /> Add a dish
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => {
+                    setSaved("");
+                    setOrder(menu.items.map((i) => i.id));
+                  }}
+                >
+                  Change the order
+                </button>
+              </>
+            )}
+          </div>
+
+          {menu.categories.map((c) => {
+            const list = items.filter((i) => i.category === c.id);
+            if (!list.length) return null;
+            return (
+              <section key={c.id}>
+                <h2 className="mb-2 font-display text-xl">{c.name}</h2>
+                <ul className="card divide-y divide-line">
+                  {list.map((i, n) => {
+                    const { price, from } = startingPrice(i);
+                    return (
+                      <li key={i.id} className="p-3.5">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <VegMark veg={i.veg} />
+                          <span className="min-w-0 flex-1 basis-40">
+                            <span className="block font-medium">
+                              {i.name}
+                              {menu.edited.includes(i.id) && (
+                                <span className="ml-2 rounded-full bg-accent/25 px-2 py-0.5 align-middle text-[11px] font-bold uppercase text-accent-ink">
+                                  Edited
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-sm font-semibold tabular-nums">
+                              {from && "from "}
+                              {formatMoney(price)}
+                            </span>
                           </span>
-                          <input
-                            className="field mt-1"
-                            value={draft.price}
-                            onChange={(e) =>
-                              setDraft({
-                                ...draft,
-                                price: e.target.value.replace(/[^\d.]/g, ""),
-                              })
-                            }
-                            inputMode="decimal"
-                            required
-                          />
-                        </label>
-                        <label className="block sm:col-span-2">
-                          <span className="text-sm font-medium">
-                            Description
-                          </span>
-                          <textarea
-                            className="field mt-1 py-2.5"
-                            rows={2}
-                            value={draft.description}
-                            onChange={(e) =>
-                              setDraft({
-                                ...draft,
-                                description: e.target.value,
-                              })
-                            }
-                            minLength={5}
-                            maxLength={200}
-                            required
-                          />
-                        </label>
-                        <div className="flex flex-wrap gap-2 sm:col-span-2">
-                          <button className="btn-primary" disabled={busy}>
-                            {busy ? "Saving…" : "Save changes"}
-                          </button>
-                          {edited.has(i.id) && (
-                            <button
-                              type="button"
-                              className="btn-ghost text-primary"
-                              disabled={busy}
-                              onClick={() => reset(i)}
-                            >
-                              Restore original
-                            </button>
+                          {order ? (
+                            <MoveButtons
+                              name={i.name}
+                              first={n === 0}
+                              last={n === list.length - 1}
+                              onMove={(by) =>
+                                setOrder(
+                                  move(
+                                    order,
+                                    order.indexOf(i.id),
+                                    order.indexOf(list[n + by].id),
+                                  ),
+                                )
+                              }
+                            />
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setForm({ kind: "dish", item: i })
+                                }
+                                className="btn-outline"
+                                aria-label={`Edit ${i.name}`}
+                              >
+                                Edit
+                              </button>
+                              {toggle(i.name, i.id, i.soldOut)}
+                            </>
                           )}
                         </div>
-                      </form>
+                        {!order && i.sizes && (
+                          <ul className="mt-2 border-l-2 border-line pl-3">
+                            {i.sizes.map((s) => (
+                              <li
+                                key={s.id}
+                                className="flex items-center justify-between gap-3 text-sm"
+                              >
+                                <span className="min-w-0">
+                                  {s.name}{" "}
+                                  <span className="tabular-nums text-muted">
+                                    {formatMoney(s.price)}
+                                  </span>
+                                </span>
+                                {toggle(
+                                  `${i.name}, ${s.name}`,
+                                  sizeSoldOutKey(i.id, s.id),
+                                  s.soldOut,
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+
+          {menu.removed.length > 0 && !order && (
+            <section>
+              <h2 className="mb-2 font-display text-xl">Removed dishes</h2>
+              <ul className="card divide-y divide-line">
+                {menu.removed.map((i) => (
+                  <li
+                    key={i.id}
+                    className="flex items-center justify-between gap-3 p-3.5"
+                  >
+                    <span className="min-w-0">{i.name}</span>
+                    <button
+                      type="button"
+                      className="btn-outline shrink-0"
+                      aria-label={`Bring back ${i.name}`}
+                      onClick={() =>
+                        void run(
+                          { action: "bringBack", id: i.id },
+                          `“${i.name}” is back on the menu.`,
+                        )
+                      }
+                    >
+                      Bring back
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === "Choices" && (
+        <div className="space-y-6">
+          <p className="text-sm text-muted">
+            Extras, spice levels, sides: make a list once and use it on as many
+            dishes as you like.
+          </p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setForm({ kind: "list" })}
+          >
+            <FaPlus size={12} aria-hidden /> Add a list
+          </button>
+          {menu.lists.map((l) => (
+            <section key={l.id} className="card p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl">{l.name}</h2>
+                  <p className="text-sm text-muted">
+                    {choiceRule(l)} · on {dishes(usedBy(l))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-outline shrink-0"
+                  aria-label={`Edit ${l.name}`}
+                  onClick={() => setForm({ kind: "list", list: l })}
+                >
+                  Edit
+                </button>
+              </div>
+              <ul className="mt-2">
+                {l.options.map((o) => (
+                  <li
+                    key={o.id}
+                    className="flex items-center justify-between gap-3 text-sm"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <VegMark veg={o.veg} />
+                      <span className="min-w-0">
+                        {o.name}{" "}
+                        {o.price > 0 && (
+                          <span className="tabular-nums text-muted">
+                            +{formatMoney(o.price)}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {toggle(
+                      `${l.name}, ${o.name}`,
+                      optionSoldOutKey(l.id, o.id),
+                      o.soldOut,
                     )}
                   </li>
-                );
-              })}
-          </ul>
-        </section>
-      ))}
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {tab === "Categories" && (
+        // A new key after each save: the draft starts again from what was stored.
+        <CategoryEditor
+          key={JSON.stringify(menu.categories)}
+          menu={menu}
+          onChange={change}
+        />
+      )}
+
+      {form?.kind === "dish" && (
+        <DishForm
+          key={`${form.item?.id}-${form.copy}`}
+          menu={menu}
+          item={form.item}
+          copy={form.copy}
+          onChange={change}
+          onCopy={(item) => setForm({ kind: "dish", item, copy: true })}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {form?.kind === "list" && (
+        <ChoiceListForm
+          list={form.list}
+          usedBy={form.list ? usedBy(form.list) : 0}
+          onChange={change}
+          onClose={() => setForm(null)}
+        />
+      )}
     </div>
   );
 }

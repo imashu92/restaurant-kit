@@ -6,7 +6,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const photo = /^[\w-]{16}$/.test(id) ? await getStore().getPhoto(id) : null;
+  const photo = /^[\w-]{36}$/.test(id) ? await getStore().getPhoto(id) : null;
   if (!photo)
     return new Response("Not found", {
       status: 404,

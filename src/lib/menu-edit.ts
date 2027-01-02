@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { BRAND } from "@brand/config";
 import { MENU } from "@brand/menu";
 import { z } from "zod";
@@ -210,11 +209,11 @@ async function saveDish(
     price: sizes ? Math.min(...sizes.map((s) => s.price)) : dish.price,
   };
   if (photo) {
-    const data = Buffer.from(photo, "base64");
+    const data = Uint8Array.from(atob(photo), (c) => c.charCodeAt(0));
     const type = photoType(data);
     if (!type || data.length > MAX_PHOTO_BYTES)
       throw new MenuEditError("That file isn't a photo we can use.");
-    const newPhoto = randomBytes(12).toString("base64url");
+    const newPhoto = crypto.randomUUID();
     await store.savePhoto(newPhoto, { type, data });
     record.image = photoUrl(newPhoto);
   }

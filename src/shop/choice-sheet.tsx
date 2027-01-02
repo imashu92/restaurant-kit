@@ -45,8 +45,9 @@ function Choice({
   );
 }
 
-const group = "border-b border-line py-4 last:border-b-0";
-const legend = "font-display text-lg leading-tight";
+const group = "border-b border-line pb-3 last:border-b-0";
+// Padding on a fieldset goes below its legend, so the space above has to be the legend's.
+const legend = "pt-4 font-display text-lg leading-tight";
 
 /** Asks for a dish's size and choices before it goes into the cart. `AddToCart` opens it when a dish needs it. */
 export function ChoiceSheet({

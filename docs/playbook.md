@@ -3,6 +3,18 @@
 What was decided and why, so the next task doesn't have to find out again. Newest first, a few lines each. Anyone can read this
 file: no secrets, business names, contact details or plans.
 
+## 2027-01-01 — Dish choices and menu editing (0.5.0)
+
+Plan: `docs/specs/2027-01-01-dish-choices-and-menu-editing.md`.
+
+- Sizes belong to one dish and have full prices. Choices are lists used on many dishes. Packs stay separate, because bulk orders
+  count them.
+- `menu.ts` holds the defaults. Staff changes are stored as differences, so later changes to `menu.ts` still come through.
+- Ids are never used again: a removed list leaves a marker, or a new one with the same name would appear on old dishes.
+- Photos are in the site's database, one document each, at an address that changes with each photo. That keeps setup to one file.
+- A line in the cart that can't be ordered stays visible until the customer takes it out. Dropping it silently changed the total.
+- The demo in Storybook runs the real menu rules with the memory store, so it can't drift from the server.
+
 ## 2027-01-01 — Documentation people can find (0.4.1)
 
 - Storybook is published to GitHub Pages from `main` (`.github/workflows/storybook.yml`). It waits until the repository is public.

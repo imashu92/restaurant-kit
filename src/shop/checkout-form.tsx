@@ -341,26 +341,23 @@ export function CheckoutForm() {
         <BlockedLines />
         <ul className="divide-y divide-line">
           {lines.map((l) => (
-            <li
-              key={l.key}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-3 text-sm"
-            >
-              <VegMark veg={l.veg} />
-              <span className="font-medium">{l.item.name}</span>
-              <span className="font-semibold tabular-nums">
-                {formatMoney(l.unitPrice * l.qty)}
-              </span>
-              {choicesText(l) && (
-                <span className="col-span-2 col-start-2">{choicesText(l)}</span>
-              )}
-              <span className="col-start-2">
+            <li key={l.key} className="flex gap-2 py-3 text-sm">
+              <VegMark veg={l.veg} className="mt-0.5" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="flex justify-between gap-2">
+                  <span className="min-w-0 font-medium">{l.item.name}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {formatMoney(l.unitPrice * l.qty)}
+                  </span>
+                </p>
+                {choicesText(l) && <p>{choicesText(l)}</p>}
                 <Stepper
                   qty={l.qty}
                   max={l.maxQty}
                   onChange={(q) => setQty(l.key, q)}
                   label={lineLabel(l)}
                 />
-              </span>
+              </div>
             </li>
           ))}
         </ul>

@@ -61,7 +61,7 @@ right one from GitHub.
 ```
 
 - **Prices are whole numbers:** cents in the US (`1450` is $14.50), pence in the UK, whole rupees in India. Sums are always exact.
-- **Several sizes?** Make one item per size with the same `pack.dish`. Packs are what count towards a bulk order.
+- **Sizes, extras, photos?** See [Build your menu](https://github.com/imashu92/restaurant-kit/blob/main/docs/guides/build-your-menu.md). Staff can add all of it at `/owner/menu` too.
 
 ## 3. Make the home page yours
 

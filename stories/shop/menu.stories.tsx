@@ -17,11 +17,11 @@ import { page, WhileClosed } from "../helpers";
  * import { getStore } from "restaurant-kit/lib/store";
  * import { MenuBrowser } from "restaurant-kit/shop/menu-browser";
  *
- * export const dynamic = "force-dynamic"; // sold-out changes during service
+ * export const dynamic = "force-dynamic"; // staff change the menu during service
  *
  * export default async function HomePage() {
- *   const { items, soldOut } = await loadMenu(getStore(), { tolerant: true });
- *   return <MenuBrowser items={items} soldOutIds={[...soldOut]} />;
+ *   const { items, categories } = await loadMenu(getStore(), { tolerant: true });
+ *   return <MenuBrowser items={items} categories={categories} />;
  * }
  * ```
  */

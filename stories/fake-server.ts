@@ -1,6 +1,20 @@
+import { buildMenu, loadMenu, type SavedMenu } from "../src/lib/menu";
+import {
+  changeMenu,
+  MenuChangeSchema,
+  toEditorMenu,
+  type EditorMenu,
+} from "../src/lib/menu-edit";
 import { computeTotals } from "../src/lib/money";
 import { staffEvents } from "../src/lib/notifications";
-import type { HistoryKind, Order, OrderStatus } from "../src/lib/orders";
+import {
+  buildOrderLines,
+  type HistoryKind,
+  type Order,
+  type OrderStatus,
+} from "../src/lib/orders";
+import { photoId } from "../src/lib/photo";
+import { memoryStore } from "../src/lib/store/memory";
 import { TAX_RATE } from "../example/src/brand/config";
 import { MENU_BY_ID } from "../example/src/brand/menu";
 
@@ -10,12 +24,9 @@ const ago = (hours: number) =>
 
 function order(
   o: Pick<Order, "id" | "number" | "status" | "type"> & Partial<Order>,
-  items: [string, number][],
+  items: Parameters<typeof buildOrderLines>[0],
 ): Order {
-  const lines = items.map(([itemId, qty]) => {
-    const { name, veg, price } = MENU_BY_ID.get(itemId)!;
-    return { itemId, name, veg, unitPrice: price, qty };
-  });
+  const { lines } = buildOrderLines(items, MENU_BY_ID, new Set());
   const at = o.createdAt ?? ago(0.2);
   return {
     customer: { name: "Sam Lee", phone: "2125550142" },
@@ -39,8 +50,13 @@ export const ORDERS = {
       table: "5",
     },
     [
-      ["margherita", 1],
-      ["iced-tea", 2],
+      {
+        itemId: "your-pizza",
+        qty: 1,
+        size: "large",
+        options: ["crust/thin", "toppings/mushrooms", "toppings/pepperoni"],
+      },
+      { itemId: "iced-tea", qty: 2 },
     ],
   ),
   delivery: order(
@@ -57,7 +73,7 @@ export const ORDERS = {
       notes: "No chili, please",
       payment: { method: "pay_on_delivery", status: "pending" },
     },
-    [["hot-pepperoni", 2]],
+    [{ itemId: "hot-pepperoni", qty: 2 }],
   ),
   bulk: order(
     {
@@ -70,11 +86,19 @@ export const ORDERS = {
       scheduledFor: `${new Date(Date.now() + 72 * HOUR).toISOString().slice(0, 10)}T17:00:00.000Z`,
     },
     [
-      ["baked-ziti-large", 4],
-      ["baked-ziti-small", 2],
+      { itemId: "baked-ziti-large", qty: 4 },
+      { itemId: "baked-ziti-small", qty: 2 },
     ],
   ),
 } satisfies Record<string, Order>;
+
+/** What the demo's staff changed in the menu before the visitor came. */
+const SAVED: SavedMenu = {
+  soldOut: new Set(["green-salad", "+toppings/olives"]),
+  overrides: { margherita: { price: 1475 }, "iced-tea": { hidden: true } },
+  setup: { lists: {} },
+};
+export const EDITOR_MENU = toEditorMenu(buildMenu(SAVED));
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -85,6 +109,24 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 export function startFakeServer() {
   const orders = new Map(Object.values(ORDERS).map((o) => [o.id, o]));
   const real = window.fetch;
+  for (const key of SAVED.soldOut) void memoryStore.setSoldOut(key, true);
+  for (const [id, change] of Object.entries(SAVED.overrides))
+    void memoryStore.setMenuOverride(id, change);
+  /** There is no server for new photos: show them from memory instead, by their own address. */
+  const photos = new Map<string, string>();
+  const shown = async (menu: EditorMenu) => {
+    for (const item of [...menu.items, ...menu.removed]) {
+      const id = photoId(item.image);
+      const photo = id && (await memoryStore.getPhoto(id));
+      if (!photo) continue;
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(photo.data)], { type: photo.type }),
+      );
+      photos.set(url, item.image!);
+      item.image = url;
+    }
+    return menu;
+  };
   window.fetch = async (input, init) => {
     const url = new URL(
       input instanceof Request ? input.url : input,
@@ -108,6 +150,21 @@ export function startFakeServer() {
         { error: "This is a demo: the order was checked but not sent." },
         409,
       );
+    if (url.pathname === "/api/owner/menu") {
+      if (photos.has(body.dish?.image))
+        body.dish.image = photos.get(body.dish.image);
+      const change = MenuChangeSchema.safeParse(body);
+      if (!change.success)
+        return json({ error: change.error.issues[0].message }, 400);
+      try {
+        await changeMenu(memoryStore, change.data);
+      } catch (e) {
+        return json({ error: (e as Error).message }, 409);
+      }
+      return json({
+        menu: await shown(toEditorMenu(await loadMenu(memoryStore))),
+      });
+    }
     const found = orders.get(id);
     if (found && init?.method === "PATCH") {
       const kind: HistoryKind = body.status ?? "paid";
