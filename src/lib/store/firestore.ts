@@ -1,5 +1,10 @@
 import "server-only";
-import { FieldPath, FieldValue, type Query } from "firebase-admin/firestore";
+import {
+  FieldPath,
+  FieldValue,
+  type DocumentReference,
+  type Query,
+} from "firebase-admin/firestore";
 import { adminDb } from "../firebase/admin";
 import {
   fromDocs,
@@ -25,6 +30,21 @@ export function createFirestoreStore(): Store {
   const orders = () => db.collection("orders");
   const priv = () => db.collection("orderPrivate");
   const soldOutRef = () => db.doc("menu/soldOut");
+  /**
+   * Replaces one entry of a map wholesale (a plain merge would keep stale sub-fields), or deletes it. `update` because
+   * `mergeFields` fails for ids with a dot; it needs the document to exist.
+   */
+  const setEntry = (
+    ref: DocumentReference,
+    map: string,
+    id: string,
+    value: object | null,
+  ) =>
+    db
+      .batch()
+      .set(ref, {}, { merge: true })
+      .update(ref, new FieldPath(map, id), value ?? FieldValue.delete())
+      .commit();
   const overridesRef = () => db.doc("menu/overrides");
   const setupRef = () => db.doc("menu/setup");
   const photoRef = (id: string) => db.collection("menuPhotos").doc(id);
@@ -145,11 +165,7 @@ export function createFirestoreStore(): Store {
     },
 
     async setMenuOverride(itemId, override: MenuOverride | null) {
-      // mergeFields replaces just this dish's entry wholesale (a plain merge would keep stale sub-fields).
-      await overridesRef().set(
-        { items: { [itemId]: override ?? FieldValue.delete() } },
-        { mergeFields: [new FieldPath("items", itemId)] },
-      );
+      await setEntry(overridesRef(), "items", itemId, override);
     },
 
     async getMenuSetup() {
@@ -162,10 +178,7 @@ export function createFirestoreStore(): Store {
     },
 
     async saveChoiceList(id, list) {
-      await setupRef().set(
-        { lists: { [id]: list } },
-        { mergeFields: [new FieldPath("lists", id)] },
-      );
+      await setEntry(setupRef(), "lists", id, list);
     },
 
     async getPhoto(id) {
